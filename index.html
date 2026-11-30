@@ -1077,6 +1077,8 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 @media (prefers-reduced-motion:reduce){.mon-ctl .ib.mon-norte{transition:none}}
 /* v0.6.20 · auditoria: campo que não se muda (ex.: o nome do pivô ao editar) não parece campo editável */
 .inp:disabled{background:transparent;border-style:dashed;border-color:var(--atx3);color:var(--atx2);-webkit-text-fill-color:var(--atx2);opacity:1;cursor:default} /* revisor 3: o Safari do iPhone não clareia o texto; a borda tracejada aparece também no escuro */
+/* v0.6.21 · revisor 1 a 3: a coluna criada para o giro não toma toques fora dos botões e fica por baixo dos painéis e listas da tela */
+.mon-ctl-giro{pointer-events:none;z-index:450}.mon-ctl-giro .ib{pointer-events:auto}
 </style></head><body>
 <div id="app"><nav class="rail" id="rail"></nav><div id="view"></div><nav class="nav" id="nav"></nav></div>
 <div class="sheet cheia" id="gsh" style="z-index:900"></div><div class="sheet" id="gsh2" style="z-index:910"></div><div class="ft-fund" id="fg" style="z-index:950"></div><div class="toast" id="toast" role="status" style="z-index:990"></div>
@@ -1116,7 +1118,7 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 
 /* ===== versao.js ===== */
 /* Monitoramento · versão do módulo (o montar.py lê esta linha e carimba o cache do sw.js). */
-const VERSAO = '0.6.20';
+const VERSAO = '0.6.21';
 
 /* ===== icones.js ===== */
 /* Monitoramento · icones.js — ícones do módulo (traço de 24 px, cor herdada) e atalhos. Os 4 estádios têm ícone próprio. Prefixo: ico/P. */
@@ -2597,14 +2599,16 @@ const Giro = (function () {
        a folga do Leaflet é uma só para os dois lados e, no celular em pé, dava 2,3 vezes a tela). As duas contas do Leaflet que usam
        a folga (_update e _updateTransform) trocam a meia tela pela meia diagonal. */
     const rUp = L.Renderer.prototype._update, rTr = L.Renderer.prototype._updateTransform;
+    /* v0.6.21: as duas contas usam sempre o MESMO modo da última medida (this._giroH), e num mapa que gira o modo é sempre o da diagonal. Antes, girar no meio de uma pinça (a medida
+       nova espera o zoom acabar) misturava a área medida sem giro com a posição calculada com giro, e o desenho escorregava. */
     L.Renderer.prototype._update = function () {
-      const m = this._map; if (!m || !ang(m)) return rUp.apply(this, arguments);
+      const m = this._map; if (!m || !m._giroLig) { this._giroH = 0; return rUp.apply(this, arguments); } /* mapa que gira: sempre o quadrado da diagonal, também no norte (nada muda de modo no meio de um gesto) */
       const s = m.getSize(), h = Math.hypot(s.x, s.y) / 2, c = m.containerPointToLayerPoint(s.divideBy(2));
-      this._bounds = L.bounds(c.subtract([h, h]).round(), c.add([h, h]).round()); this._center = m.getCenter(); this._zoom = m.getZoom();
+      this._bounds = L.bounds(c.subtract([h, h]).round(), c.add([h, h]).round()); this._center = m.getCenter(); this._zoom = m.getZoom(); this._giroH = h;
     };
     L.Renderer.prototype._updateTransform = function (centro, zoom) {
-      const m = this._map; if (!m || !ang(m)) return rTr.apply(this, arguments);
-      const esc = m.getZoomScale(zoom, this._zoom), s = m.getSize(), h = Math.hypot(s.x, s.y) / 2, cp = m.project(this._center, zoom);
+      const m = this._map; if (!m || !this._giroH) return rTr.apply(this, arguments);
+      const esc = m.getZoomScale(zoom, this._zoom), h = this._giroH, cp = m.project(this._center, zoom);
       const tl = L.point(h, h).multiplyBy(-esc).add(cp).subtract(m._getNewPixelOrigin(centro, zoom));
       if (L.Browser.any3d) L.DomUtil.setTransform(this._container, tl, esc); else L.DomUtil.setPosition(this._container, tl);
     };
@@ -2942,7 +2946,10 @@ const Mapa = (function () {
       /* v0.6.19 · botões do giro numa coluna de botões do mapa: no PC, girar 15° para cada lado; o norte aparece com o mapa girado.
          primeiro: o norte vai no começo da coluna (mapa geral, coluna de baixo); senão, no fim (editor, coluna de cima) */
       giroBotoes(col, o) {
-        if (!col || !map._giroLig) return; o = o || {}; const bt = (cls, ic, rot) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ib ' + cls; b.setAttribute('aria-label', rot); b.title = rot; b.innerHTML = ico(ic); return b; };
+        o = o || {};
+        /* v0.6.21: tela sem coluna de botões: cria uma, no lugar livre que a tela pede (o.pos), por cima do mapa */
+        if (!col && map._giroLig && o.pos) { const pai = map.getContainer().parentElement; if (getComputedStyle(pai).position === 'static') pai.style.position = 'relative'; col = document.createElement('div'); col.className = 'sobre mon-ctl mon-ctl-giro'; col.style.cssText = o.pos; pai.appendChild(col); }
+        if (!col || !map._giroLig) return; const bt = (cls, ic, rot) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ib ' + cls; b.setAttribute('aria-label', rot); b.title = rot; b.innerHTML = ico(ic); return b; };
         const n = bt('mon-norte', 'norte', 'Voltar o norte para cima'), lst = [];
         if (typeof SO_PC === 'function' && SO_PC()) { const e = bt('mon-gE', 'girarE', 'Girar o mapa 15° para a esquerda'), d = bt('mon-gD', 'girarD', 'Girar o mapa 15° para a direita'); e.title += ' (ou Shift + arrastar)'; d.title += ' (ou Shift + arrastar)';
           e.onclick = () => Giro.para(map, Giro.alvo(map) - 15, 150); d.onclick = () => Giro.para(map, Giro.alvo(map) + 15, 150); lst.push(e, d); }
@@ -3298,7 +3305,7 @@ function desenhaPivo() {
   if (S.pvSel) { const a = area(S.pvSel), v = Sev.ultimaVisita(D.visitas, a.id), x = indDoFiltro(a, v); if (v && x) m.pinos(v.pontos, { agrupar: true /* v0.6.10 */, nivelDe: pt => nivelPt(pt, x.ind, a), cor: true, num: !v._visitas, /* revisor 20: com duas pessoas os números repetiriam */ onClick: () => {} }); }
 }
 I.pivo = (n, p) => {
-  S.pv = pivo(p.id); S.pvSel = null; S.mapa = Mapa.criar($('#mm'), { centro: S.pv.centro, zoom: 16 }); $('#pind').innerHTML = ddHTML('indG', '', itensGerais(), S.indG);
+  S.pv = pivo(p.id); S.pvSel = null; S.mapa = Mapa.criar($('#mm'), { centro: S.pv.centro, zoom: 16, giro: true }); S.mapa.giroBotoes(null, { pos: 'top:8px' }); /* v0.6.21 · ITEM 442 */ $('#pind').innerHTML = ddHTML('indG', '', itensGerais(), S.indG);
   desenhaPivo(); S.mapa.fit(polyPivo(S.pv), { animar: false, padding: [30, 30] }); if (p.sel) setTimeout(() => zoomSetor(area(p.sel)), 350);
 };
 function zoomSetor(a) {
@@ -3371,7 +3378,7 @@ I.area = (n, p) => {
   const a = area(p.id); S.A = a; S.visita = 0; S.diaData = DIAS(a)[0] || null; S.pt = null; S.ptKey = null; S.indA = null; S.oculto = {};
   if (p.dia) { const k = DIAS(a).indexOf(p.dia); if (k >= 0) { S.visita = k; S.diaData = p.dia; } } /* v0.6.10: aberta pelas Atividades, já no dia tocado */
   autoCam(); const x = indSelA(a);
-  S.mapa = Mapa.criar($('#mm'), { centro: Geo.centro(a.poly), zoom: 17 }); $('#sind').innerHTML = ddHTML('indA', '', itensInd(a, x), x.id); $('#camp').innerHTML = camPanel();
+  S.mapa = Mapa.criar($('#mm'), { centro: Geo.centro(a.poly), zoom: 17, giro: true }); S.mapa.giroBotoes(null, { pos: 'top:64px' }); /* v0.6.21 · ITEM 442: debaixo do botão das camadas */ $('#sind').innerHTML = ddHTML('indA', '', itensInd(a, x), x.id); $('#camp').innerHTML = camPanel();
   const f = $('#fdias'); f.innerHTML = faixaDias(a); semDias(); marcaDia(true);
   /* revisor 7: no PC, a rodinha do mouse rola a faixa para os lados */
   f.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && f.scrollWidth > f.clientWidth) { f.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
@@ -3587,7 +3594,7 @@ I.monitorar = (n, p) => {
   M.cfgMotor = (window.MONITORAMENTO_TESTE || {}).motor;
   M.mo = Motor.criar({ poly: a.poly, aneis: a.aneis, de: g ? g.motor : null, cfg: (window.MONITORAMENTO_TESTE || {}).motor }); /* MONITORAMENTO_TESTE só existe nos testes */
   if (g) { M.mo.retomar(g.em, Date.now()); if (g.deixada && !M.run) { M.mo.continuar(Date.now()); M.run = true; } trilhaMon(); }
-  S.mapa = Mapa.criar($('#mm'), { centro: Geo.centro(a.poly), zoom: 18 }); refMon(); S.mapa.fit(a.aneis && a.aneis.length > 1 ? a.aneis.flat() : a.poly, { animar: false, padding: [50, 50] });
+  S.mapa = Mapa.criar($('#mm'), { centro: Geo.centro(a.poly), zoom: 18, giro: true }); S.mapa.giroBotoes($('#mp .mon-ctl')); /* v0.6.21 · ITEM 442 */ refMon(); S.mapa.fit(a.aneis && a.aneis.length > 1 ? a.aneis.flat() : a.poly, { animar: false, padding: [50, 50] });
   S.mapa.map.on('dragstart', () => { M.seguir = false; });
   S.mapa.map.on('click', ev => { if (M.semGps) gpsManual([ev.latlng.lat, ev.latlng.lng]); });
   $('#bpa').innerHTML = M.run ? ico('pausa') + 'Pausar' : ico('play') + 'Continuar';
@@ -3847,7 +3854,7 @@ const TAL_DICA = () => (SO_PC() ? 'Clique de novo para abrir' : 'Toque de novo p
 T.tals = p => { TS.sel = (p && p.sel) || null; /* revisor 13: voltando do talhão, a escolha e o lugar do mapa continuam */ const at = D.talhoes.filter(talhaoAtivo), sem = at.filter(t => !t.geo).length; return '<div class="tela" data-s="tals">' + topo('Talhões', at.length + (at.length === 1 ? ' ativo' : ' ativos') + (sem ? ' · ' + sem + ' sem lugar no mapa' : '')) + '<div class="tals-split"><div class="mapa tals-m" id="tsm"><div class="mapael" id="tsmm"></div></div><div class="lista" id="tl">' + talsLista() + '</div></div><div class="rodape"><button class="btn" data-act="go" data-v="piv">' + ico('pivo') + 'Novo pivô</button><button class="btn pr" data-act="go" data-v="tal">' + ico('mais') + 'Novo talhão</button></div></div>'; };
 /* a lista aparece primeiro; o mapa é montado quando a tela termina de entrar (250 ms), para a entrada não travar */
 I.tals = n => { setTimeout(() => { const top = S.stack[S.stack.length - 1]; if (n && n.isConnected && view().lastElementChild === n && top && top.t === 'tals') talsMapa(n); }, REDUZ_MOV() ? 0 : 250); };
-function talsMapa(n) { const at = areasDeTalhoes(D.talhoes); if (!$('#tsmm') || S.mapa) return; S.mapa = Mapa.criar($('#tsmm'), { centro: D.cfg.centro || [-5.2731, -38.1547], zoom: 15 }); desenhaTals(true);
+function talsMapa(n) { const at = areasDeTalhoes(D.talhoes); if (!$('#tsmm') || S.mapa) return; S.mapa = Mapa.criar($('#tsmm'), { centro: D.cfg.centro || [-5.2731, -38.1547], zoom: 15, giro: true }); S.mapa.giroBotoes(null, { pos: 'top:8px' }); /* v0.6.21 */ desenhaTals(true);
   const sel = TS.sel && at.find(a => a.id === TS.sel), alvo = sel ? [sel] : at;
   if (alvo.length) S.mapa.fit(alvo.flatMap(a => a.aneis && a.aneis.length ? a.aneis.flat() : a.poly), { animar: false, padding: sel ? [28, 28] : [16, 16], maxZoom: 18 });
   if (sel) { const r = $('#tl .row.sel'); if (r) r.scrollIntoView({ block: 'nearest' }); } }
@@ -3924,7 +3931,7 @@ function desenhaKvPiv(partes) {
   { const des = !PF.nome || usado || fino || raioRuim || !!PF.divRuim || (!!PF.id && !PF.mexeu), b = $('#pf-sv'); b.classList.toggle('des', des); b.setAttribute('aria-disabled', des ? 'true' : 'false'); } /* revisor D12: sem mudança, nada a salvar; v0.6.20 · Grok 112: o leitor de tela também sabe que está desligado */
 }
 I.piv = n => {
-  S.mapa = Mapa.criar($('#pvmap'), { centro: (PF.id ? PF.centro0 : D.cfg.centro) || [-5.2731, -38.1547], zoom: 16 }); const ma = S.mapa.map; ma.on('moveend zoomend', prevPiv);
+  S.mapa = Mapa.criar($('#pvmap'), { centro: (PF.id ? PF.centro0 : D.cfg.centro) || [-5.2731, -38.1547], zoom: 16, giro: true }); S.mapa.giroBotoes(null, { pos: 'top:8px' }); /* v0.6.21 */ const ma = S.mapa.map; ma.on('moveend zoomend', prevPiv);
   if (PF.id) { ma.fitBounds(L.latLngBounds(Geo.fatia(PF.centro0, PF.raio * 1.15, 0, 360)), { animate: false, padding: [26, 26] }); /* crítico 11: alças longe da borda */ ma.setView(PF.centro0, ma.getZoom(), { animate: false }); pivGuarda(); } /* v0.6.16: o centro fica na mira */
   else if (D.areas.length) { ma.fitBounds(L.latLngBounds(todosPoly()), { animate: false }); ma.setZoom(Math.min(ma.getZoom(), 16), { animate: false }); } prevPiv();
   if (PF.id) pivExtrasLiga(); /* v0.6.18 */
@@ -4140,7 +4147,7 @@ function salvarTalhao() {
 T.pfx = () => '<div class="tela" data-s="pfx">' + topo('Pontos fixos', 'Toque no mapa para marcar um ponto') + '<div class="mapa" id="mp"><div class="mapael" id="mm"></div><div class="sheet" id="sh"></div></div></div>';
 let FX = { tipo: 'Pluviômetro', tmp: null, mk: null };
 I.pfx = () => {
-  S.mapa = Mapa.criar($('#mm'), { centro: D.cfg.centro || [-5.2731, -38.1547], zoom: 15 }); const m = S.mapa;
+  S.mapa = Mapa.criar($('#mm'), { giro: true, centro: D.cfg.centro || [-5.2731, -38.1547], zoom: 15 }); const m = S.mapa; m.giroBotoes(null, { pos: 'top:8px' }); /* v0.6.21 · pontos fixos */
   m.areas(D.areas, { estado: a => ({ nivel: 'X', dias: null }), neutro: true, rotulos: false, onClick: () => {} }); m.fixos(D.fixos, iconeFixo); if (D.areas.length) m.fit(todosPoly(), { animar: false });
   m.map.on('click', ev => {
     FX.tmp = [+ev.latlng.lat.toFixed(6), +ev.latlng.lng.toFixed(6)]; if (FX.mk) m.map.removeLayer(FX.mk); FX.mk = L.circleMarker(FX.tmp, { radius: 9, color: '#fff', weight: 2.5, fillColor: '#d9b46a', fillOpacity: 1 }).addTo(m.map);
@@ -4190,7 +4197,7 @@ T.faz = p => { FZ.sel = (p && p.sel) || null; return '<div class="tela" data-s="
   '<div class="rodape"><button class="btn" data-act="fzContorno">' + ico('fazenda') + (fazContorno() ? 'Refazer o contorno' : 'Marcar o contorno') + '</button><button class="btn pr" data-act="fzNova">' + ico('mais') + 'Nova estrutura</button></div></div>'; };
 I.faz = n => { setTimeout(() => { const top = S.stack[S.stack.length - 1]; if (n && n.isConnected && view().lastElementChild === n && top && top.t === 'faz') fazMapa(); }, REDUZ_MOV() ? 0 : 250); };
 function fazMapa() {
-  if (!$('#fzmm') || S.mapa) return; S.mapa = Mapa.criar($('#fzmm'), { centro: D.cfg.centro || [-5.2731, -38.1547], zoom: 15 }); desenhaFaz('primeiro');
+  if (!$('#fzmm') || S.mapa) return; S.mapa = Mapa.criar($('#fzmm'), { centro: D.cfg.centro || [-5.2731, -38.1547], zoom: 15, giro: true }); S.mapa.giroBotoes(null, { pos: 'top:8px' }); /* v0.6.21 */ desenhaFaz('primeiro');
   const f = fazContorno(), sel = FZ.sel && fazItem(FZ.sel), pts = sel ? fazPts(sel) : f ? Geo.decodifica(f.geo).flat() : D.areas.flatMap(a => a.poly).concat(D.estruturas.flatMap(fazPts));
   if (pts.length) S.mapa.fit(pts.length === 1 ? [pts[0], pts[0]] : pts, { animar: false, padding: [20, 20], maxZoom: 18 });
 }
@@ -4580,7 +4587,7 @@ T.semc = p => {
 I.semc = (n, p) => {
   const t = scTal(); if (!t) return; const an = Geo.decodifica(t.geo);
   S.stack[S.stack.length - 1].guard = () => { if (!SC.mexeu) return false; sheet('sh', '<div class="grip"></div><div class="sh-h"><h2>Descartar as mudanças?</h2></div><div class="sh-b"><div style="color:var(--atx2)">As ruas e o centro ainda não foram salvos.</div></div><div class="sh-f"><div class="lin"><button class="btn" data-act="fecha">Continuar editando</button><button class="btn cr" data-act="descarta">Descartar</button></div></div>'); return true; };
-  S.mapa = Mapa.criar($('#mm'), { centro: Geo.centro(an[0]), zoom: 17 }); const m = S.mapa;
+  S.mapa = Mapa.criar($('#mm'), { centro: Geo.centro(an[0]), zoom: 17, giro: true }); const m = S.mapa; m.giroBotoes(null, { pos: 'top:auto;bottom:30px', primeiro: true }); /* v0.6.21: o aviso preto ocupa o alto */
   const pvf = t.pivoGeo ? pivo(t.pivoGeo.pivoId) : null; m.map.fitBounds(L.latLngBounds(pvf && pvf.centro ? Geo.fatia(pvf.centro, (pvf.raioM || pvf.raio) * 1.05, 0, 360) : an.flat()), { padding: [24, 24], animate: false }); /* v0.6.18: no setor, o pivô inteiro à vista */
   const sv = $('#sc-v'); if (sv) sv.onchange = () => { SC.escopo = sv.value; if (SC.sel >= 0) { SC.ruas[SC.sel].pv = sv.value === 'p'; SC.mexeu = true; scDesenha(); } };
   SC.g = L.layerGroup().addTo(m.map);
