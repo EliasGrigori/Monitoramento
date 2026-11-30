@@ -1068,6 +1068,12 @@ path.mon-area{transition:fill-opacity .25s,opacity .15s}path.mon-sc{transition:o
 .leg-h{margin-top:8px;padding-top:6px;border-top:1px solid var(--abd);font-size:12.5px;color:var(--atx2);max-width:220px}
 body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 .ib.cr{color:var(--acr)}.ib.des{opacity:.4;pointer-events:none}
+/* v0.6.19 · ITEM 420: girar o mapa. A camada girada não tem tamanho (o Leaflet mede o toque pelo mapa, que não gira) */
+.mon-giro{position:absolute;left:0;top:0;width:0;height:0}
+.mon-girando{cursor:grabbing}
+.mon-ctl .ib.mon-norte{opacity:0;pointer-events:none;transition:background-color .15s,opacity .15s}
+.mon-ctl .ib.mon-norte.on2{opacity:1;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){.mon-ctl .ib.mon-norte{transition:none}}
 </style></head><body>
 <div id="app"><nav class="rail" id="rail"></nav><div id="view"></div><nav class="nav" id="nav"></nav></div>
 <div class="sheet cheia" id="gsh" style="z-index:900"></div><div class="sheet" id="gsh2" style="z-index:910"></div><div class="ft-fund" id="fg" style="z-index:950"></div><div class="toast" id="toast" role="status" style="z-index:990"></div>
@@ -1107,7 +1113,7 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 
 /* ===== versao.js ===== */
 /* Monitoramento · versão do módulo (o montar.py lê esta linha e carimba o cache do sw.js). */
-const VERSAO = '0.6.18';
+const VERSAO = '0.6.19';
 
 /* ===== icones.js ===== */
 /* Monitoramento · icones.js — ícones do módulo (traço de 24 px, cor herdada) e atalhos. Os 4 estádios têm ícone próprio. Prefixo: ico/P. */
@@ -1121,7 +1127,7 @@ semana:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4
 menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',gps:'<circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
 pino:'<path d="M12 21s-6-5.5-6-10.5a6 6 0 0 1 12 0C18 15.5 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.2"/>',
 play:'<path d="M7 5l12 7-12 7z"/>',pausa:'<path d="M8 5v14M16 5v14"/>',trava:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',para:'<rect x="6" y="6" width="12" height="12" rx="2"/>',
-desfaz:'<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',mover:'<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',girar:'<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4.5h-4.5"/>',lixo:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+desfaz:'<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',mover:'<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',girar:'<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4.5h-4.5"/>',norte:'<path d="M12 3l4.2 9h-8.4z" fill="currentColor"/><path d="M12 21l-4.2-9h8.4z"/>',girarE:'<path d="M6.5 9.5a7 7 0 1 1-1 5"/><path d="M4.5 4.5v5h5"/>',girarD:'<path d="M17.5 9.5a7 7 0 1 0 1 5"/><path d="M19.5 4.5v5h-5"/>',lixo:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
 info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/>',pivo:'<circle cx="12" cy="12" r="9"/><path d="M12 12V3M12 12l7.8 4.5M12 12l-7.8 4.5"/>',
 retang:'<path d="M5 6l13-2 2 14-15 2z"/>',caminhar:'<path d="M4 19c3-1 3-6 6-7s5 3 8 1 2-7 2-7"/><circle cx="4" cy="19" r="1.5"/><circle cx="20" cy="6" r="1.5"/>',
 lupa:'<circle cx="11" cy="11" r="6"/><path d="M16 16l4.5 4.5"/>',livro:'<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5z"/>',dir:'<path d="M9 6l6 6-6 6"/>',
@@ -2550,6 +2556,181 @@ const Rumo = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = Rumo;
 
+/* ===== giro.js ===== */
+/* Monitoramento · giro.js — girar o mapa (v0.6.19, ITEM 420). Prefixo: Giro.
+   Motor nosso, escrito do zero nesta versão por cima do Leaflet 1.9.4 (BSD-2). Não usa nem copia o leaflet-rotate (GPL-3.0):
+   o desenho é outro (uma camada sem tamanho por volta das camadas do Leaflet, girada pelo CSS) e a conta é a de sempre, de girar um ponto.
+
+   Como funciona:
+   - O "quadro do mapa" é o que o Leaflet conhece (sem giro). A tela é o quadro do mapa girado pelo ângulo g (graus, sentido horário)
+     em volta do centro do mapa. Com g = 0 nada muda: o app se comporta como antes.
+   - Toque e clique: o ponto da tela volta para o quadro do mapa (girado por -g) antes de o Leaflet virar o ponto em latitude e longitude.
+   - Arrastar o mapa ou uma alça: o quanto o dedo andou na tela também volta pelo -g.
+   - Com o mapa girado, as imagens e os desenhos cobrem a diagonal da tela (os cantos da tela não ficam vazios).
+   - Nomes, pinos e alças ficam em pé (giram -g em volta do próprio ponto de apoio). A seta de para onde a pessoa está virada gira junto
+     com o mapa (ela já aponta pelo norte do mapa).
+   - Gestos: dois dedos girando (só começa depois de 12 graus, para o zoom de pinça não girar sem querer); no PC, Shift + arrastar.
+   - Giro.para(map, g, ms) gira com movimento (150 ou 350 ms); com "reduzir movimento" ligado, gira na hora.
+   Uso: Giro.liga(map, { gestos: true }); Giro.ang(map); Giro.para(map, 0, 350); Giro.ouvir(map, g => ...); Giro.tela(map, pontoDoMapa). */
+const Giro = (function () {
+  const LIMIAR = 12, RAD = Math.PI / 180;
+  const norm = g => { g = ((g % 360) + 360) % 360; return g > 180 ? g - 360 : g; }; /* de -180 a 180 */
+  const gira = (x, y, g) => { const c = Math.cos(g * RAD), s = Math.sin(g * RAD); return [x * c - y * s, x * s + y * c]; }; /* tela: y para baixo, g horário */
+  const reduz = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ang = map => (map && map._giroAng) || 0;
+
+  /* ---------- remendos no Leaflet: só agem num mapa girado (map._giroAng diferente de 0) ---------- */
+  let remendado = false;
+  function remenda() {
+    if (remendado || typeof L === 'undefined') return; remendado = true;
+    /* imagens: a faixa de ladrilhos cobre a diagonal da tela */
+    const tiled = L.GridLayer.prototype._getTiledPixelBounds;
+    L.GridLayer.prototype._getTiledPixelBounds = function (centro) {
+      const m = this._map; if (!ang(m)) return tiled.call(this, centro);
+      const z = m._animatingZoom ? Math.max(m._animateToZoom, m.getZoom()) : m.getZoom(), esc = m.getZoomScale(z, this._tileZoom), pc = m.project(centro, this._tileZoom).floor();
+      const s = m.getSize(), meia = Math.hypot(s.x, s.y) / (2 * esc); return L.bounds(pc.subtract([meia, meia]), pc.add([meia, meia]));
+    };
+    /* desenhos (SVG): com o mapa girado, a área dos desenhos é um quadrado do tamanho da diagonal, centrado no mapa (revisor 6:
+       a folga do Leaflet é uma só para os dois lados e, no celular em pé, dava 2,3 vezes a tela). As duas contas do Leaflet que usam
+       a folga (_update e _updateTransform) trocam a meia tela pela meia diagonal. */
+    const rUp = L.Renderer.prototype._update, rTr = L.Renderer.prototype._updateTransform;
+    L.Renderer.prototype._update = function () {
+      const m = this._map; if (!m || !ang(m)) return rUp.apply(this, arguments);
+      const s = m.getSize(), h = Math.hypot(s.x, s.y) / 2, c = m.containerPointToLayerPoint(s.divideBy(2));
+      this._bounds = L.bounds(c.subtract([h, h]).round(), c.add([h, h]).round()); this._center = m.getCenter(); this._zoom = m.getZoom();
+    };
+    L.Renderer.prototype._updateTransform = function (centro, zoom) {
+      const m = this._map; if (!m || !ang(m)) return rTr.apply(this, arguments);
+      const esc = m.getZoomScale(zoom, this._zoom), s = m.getSize(), h = Math.hypot(s.x, s.y) / 2, cp = m.project(this._center, zoom);
+      const tl = L.point(h, h).multiplyBy(-esc).add(cp).subtract(m._getNewPixelOrigin(centro, zoom));
+      if (L.Browser.any3d) L.DomUtil.setTransform(this._container, tl, esc); else L.DomUtil.setPosition(this._container, tl);
+    };
+    /* nomes, pinos e alças em pé: giram -g em volta do ponto de apoio */
+    const setPos = L.Marker.prototype._setPos;
+    L.Marker.prototype._setPos = function (pos) { setPos.call(this, pos); emPe(this); };
+    /* arrastar (mapa ou alça): o que o dedo andou na tela volta para o quadro do mapa; a alça arrastada continua em pé */
+    const upd = L.Draggable.prototype._updatePosition;
+    L.Draggable.prototype._updatePosition = function () {
+      const m = this._giroMap || (this._giroMap = mapaDe(this._element)), g = ang(m);
+      if (g && this._newPos && this._startPos) { const d = this._newPos.subtract(this._startPos), r = gira(d.x, d.y, -g); this._newPos = this._startPos.add([r[0], r[1]]); }
+      upd.apply(this, arguments);
+      const el = this._element; if (el && el._giroMk) emPe(el._giroMk);
+    };
+  }
+  /* de qual mapa é este elemento (alça ou camada) */
+  function mapaDe(el) { const c = el && el.closest && el.closest('.mon-giro-ok'); return c ? c._giroMap : null; }
+  function emPe(mk) {
+    const el = mk._icon, m = mk._map; if (!el || !m || !m._giroLig) return;
+    el._giroMk = mk; if (el.classList.contains('mon-eu') || mk.options.giroJunto) return; /* a seta da pessoa gira com o mapa */
+    const g = ang(m), base = (el.style.transform || '').replace(/\s*rotate\([^)]*\)/g, '');
+    if (!g) { el.style.transform = base; return; }
+    const ic = mk.options.icon && mk.options.icon.options, sz = ic && ic.iconSize ? L.point(ic.iconSize) : null, an = ic && ic.iconAnchor ? L.point(ic.iconAnchor) : sz ? sz.divideBy(2) : L.point(0, 0);
+    el.style.transformOrigin = an.x + 'px ' + an.y + 'px'; el.style.transform = base + ' rotate(' + (-g).toFixed(2) + 'deg)';
+  }
+
+  /* ---------- ligar num mapa ---------- */
+  function liga(map, op) {
+    remenda(); op = op || {}; if (map._giroLig) return map;
+    const c = map.getContainer(), pane = map.getPane('mapPane'), cam = L.DomUtil.create('div', 'mon-giro');
+    c.insertBefore(cam, pane); cam.appendChild(pane); c.classList.add('mon-giro-ok'); c._giroMap = map;
+    map._giroLig = { cam, ouvintes: new Set(), anim: null };
+    const origem = () => { const s = map.getSize(); cam.style.transformOrigin = (s.x / 2) + 'px ' + (s.y / 2) + 'px'; };
+    origem(); map.on('resize', () => { origem(); if (ang(map)) aplica(map, ang(map), true); });
+    /* o ponto tocado na tela volta para o quadro do mapa */
+    const orig = map.mouseEventToContainerPoint;
+    map.mouseEventToContainerPoint = function (e) { const p = orig.call(this, e), g = ang(this); if (!g) return p; return paraMapa(this, p); };
+    /* enquadrar com o mapa girado: o retângulo girado é que tem de caber */
+    const bz = map.getBoundsZoom;
+    map.getBoundsZoom = function (b, dentro, pad) {
+      const g = ang(this); if (!g) return bz.call(this, b, dentro, pad);
+      b = L.latLngBounds(b); pad = L.point(pad || [0, 0]); const z = this.getZoom() || 0, cs = [b.getNorthWest(), b.getNorthEast(), b.getSouthEast(), b.getSouthWest()].map(q => this.project(q, z));
+      const cx = cs.reduce((a, q) => a + q.x, 0) / 4, cy = cs.reduce((a, q) => a + q.y, 0) / 4; let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      cs.forEach(q => { const r = gira(q.x - cx, q.y - cy, g); x0 = Math.min(x0, r[0]); x1 = Math.max(x1, r[0]); y0 = Math.min(y0, r[1]); y1 = Math.max(y1, r[1]); });
+      const tam = this.getSize().subtract(pad), sx = tam.x / Math.max(1e-9, x1 - x0), sy = tam.y / Math.max(1e-9, y1 - y0), esc = dentro ? Math.max(sx, sy) : Math.min(sx, sy);
+      let nz = this.getScaleZoom(esc, z); const snap = L.Browser.any3d ? this.options.zoomSnap : 1;
+      if (snap) { nz = Math.round(nz / (snap / 100)) * (snap / 100); nz = dentro ? Math.ceil(nz / snap) * snap : Math.floor(nz / snap) * snap; }
+      return Math.max(this.getMinZoom(), Math.min(this.getMaxZoom(), nz));
+    };
+    /* revisor 2: a folga pedida (ex.: 64 px em cima para o filtro) é da tela; com o mapa girado, o desvio do centro gira junto */
+    const bcz = map._getBoundsCenterZoom;
+    map._getBoundsCenterZoom = function (b, o) {
+      const g = ang(this); if (!g) return bcz.call(this, b, o);
+      o = o || {}; b = b.getBounds ? b.getBounds() : L.latLngBounds(b); const tl = L.point(o.paddingTopLeft || o.padding || [0, 0]), br = L.point(o.paddingBottomRight || o.padding || [0, 0]);
+      let z = this.getBoundsZoom(b, false, tl.add(br)); z = typeof o.maxZoom === 'number' ? Math.min(o.maxZoom, z) : z; if (z === Infinity) return { center: b.getCenter(), zoom: z };
+      const d = br.subtract(tl).divideBy(2), r = gira(d.x, d.y, -g), a = this.project(b.getSouthWest(), z), c = this.project(b.getNorthEast(), z);
+      return { center: this.unproject(a.add(c).divideBy(2).add([r[0], r[1]]), z), zoom: z };
+    };
+    /* setas do teclado andam na direção da tela */
+    if (map.keyboard && map.keyboard._panKeys) map._giroTeclas = JSON.parse(JSON.stringify(map.keyboard._panKeys));
+    if (op.gestos !== false) gestos(map);
+    return map;
+  }
+  /* tela → quadro do mapa (ponto relativo ao canto do mapa) */
+  function paraMapa(map, p) { const s = map.getSize(), cx = s.x / 2, cy = s.y / 2, r = gira(p.x - cx, p.y - cy, -ang(map)); return L.point(cx + r[0], cy + r[1]); }
+  /* quadro do mapa → tela */
+  function tela(map, p) { p = L.point(p); const s = map.getSize(), cx = s.x / 2, cy = s.y / 2, r = gira(p.x - cx, p.y - cy, ang(map)); return L.point(cx + r[0], cy + r[1]); }
+
+  function aplica(map, g, refaz) {
+    const G = map._giroLig; if (!G) return; g = norm(g); if (Math.abs(g) < .05) g = 0; const era = ang(map); map._giroAng = g;
+    G.cam.style.transform = g ? 'rotate(' + g.toFixed(2) + 'deg)' : '';
+    map.getContainer().classList.toggle('girado', !!g);
+    map.eachLayer(l => { if (l instanceof L.Marker) emPe(l); });
+    if (map.keyboard && map._giroTeclas) { const k = map.keyboard._panKeys; Object.keys(map._giroTeclas).forEach(c => { const v = map._giroTeclas[c], r = gira(v[0], v[1], -g); k[c] = [Math.round(r[0]), Math.round(r[1])]; }); }
+    /* saiu do norte (ou voltou a ele): imagens e desenhos refazem a cobertura uma vez */
+    if (refaz || !era !== !g) refazer(map);
+    G.ouvintes.forEach(f => { try { f(g); } catch (e) { console.error(e); } }); /* revisor 8: erro de quem ouve aparece no console */
+  }
+  /* revisor 5: refaz no próximo quadro e nunca no meio de um zoom (pinça ou animado): aí espera o zoom acabar, e o fim do zoom
+     já refaz imagens e desenhos com a cobertura nova */
+  function refazer(map) {
+    const G = map._giroLig; if (!G || G.raf) return;
+    G.raf = requestAnimationFrame(() => { G.raf = 0; if (!map._loaded || !map._giroLig) return;
+      if (map._animatingZoom || (map.touchZoom && map.touchZoom._zooming)) { map.once('zoomend', () => refazer(map)); return; }
+      map.eachLayer(l => { if (l instanceof L.GridLayer || l instanceof L.Renderer) l._update(); }); map.fire('giro', { giro: ang(map) }); });
+  }
+  /* sair da tela: para a animação, o quadro pendente e o Shift + arrastar */
+  function desliga(map) { const G = map._giroLig; if (!G) return; if (G.solta) G.solta(); if (G.anim) cancelAnimationFrame(G.anim); if (G.raf) cancelAnimationFrame(G.raf); G.anim = G.raf = 0; G.raf = -1; /* nada mais refaz depois de sair */ G.ouvintes.clear(); }
+  /* para onde o mapa está indo (no meio de uma volta, o fim dela): os botões de 15° somam a partir daí */
+  function alvo(map) { const G = map._giroLig; return G && G.anim ? G.alvo : ang(map); }
+  function para(map, g, ms) {
+    const G = map._giroLig; if (!G) return; if (G.anim) { cancelAnimationFrame(G.anim); G.anim = null; } G.alvo = norm(g);
+    const g0 = ang(map), d = norm(g - g0); if (!d) return; if (!ms || reduz()) { aplica(map, g0 + d, true); return; }
+    const t0 = performance.now(), passo = t => { const k = Math.max(0, Math.min(1, (t - t0) / ms)), e = 1 - Math.pow(1 - k, 3); aplica(map, g0 + d * e); if (k < 1) G.anim = requestAnimationFrame(passo); else { G.anim = null; refazer(map); } };
+    G.anim = requestAnimationFrame(passo);
+  }
+  function corta(map) { const G = map._giroLig; if (G && G.anim) { cancelAnimationFrame(G.anim); G.anim = null; } }
+  function ouvir(map, f) { const G = map._giroLig; if (!G) return () => {}; G.ouvintes.add(f); return () => G.ouvintes.delete(f); }
+
+  /* ---------- gestos ---------- */
+  function gestos(map) {
+    const c = map.getContainer(); let dois = null;
+    const angulo = (a, b) => Math.atan2(b.clientY - a.clientY, b.clientX - a.clientX) / RAD;
+    c.addEventListener('touchstart', ev => { if (ev.touches.length === 2 && map.touchZoom && map.touchZoom.enabled()) { dois = { a0: angulo(ev.touches[0], ev.touches[1]), g0: ang(map), vai: false, off: 0 }; corta(map); } else if (ev.touches.length !== 2) dois = null; }, { capture: true, passive: true });
+    c.addEventListener('touchmove', ev => {
+      if (!dois || ev.touches.length !== 2) return; const d = norm(angulo(ev.touches[0], ev.touches[1]) - dois.a0);
+      if (!dois.vai) { if (Math.abs(d) < LIMIAR) return; dois.vai = true; dois.off = Math.sign(d) * LIMIAR; }
+      aplica(map, dois.g0 + d - dois.off);
+    }, { capture: true, passive: true });
+    const fimDois = ev => { if (dois && ev.touches.length < 2) { if (dois.vai) refazer(map); dois = null; } };
+    c.addEventListener('touchend', fimDois, { capture: true, passive: true }); c.addEventListener('touchcancel', fimDois, { capture: true, passive: true });
+    /* PC: Shift + arrastar gira em volta do centro (a caixa de zoom do Shift fica desligada neste mapa) */
+    if (map.boxZoom) map.boxZoom.disable();
+    let sh = null;
+    const angC = ev => { const r = c.getBoundingClientRect(); return Math.atan2(ev.clientY - (r.top + r.height / 2), ev.clientX - (r.left + r.width / 2)) / RAD; };
+    const mv = ev => { if (!sh) return; if (!(ev.buttons & 1)) { up(); return; } /* revisor 4: o botão foi solto fora da janela */ aplica(map, sh.g0 + norm(angC(ev) - sh.a0)); };
+    const up = () => { if (!sh) return; sh = null; c.classList.remove('mon-girando'); document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); refazer(map); semClique = Date.now(); };
+    /* o clique que o navegador manda ao soltar o Shift + arrastar não abre o talhão de baixo */
+    map._giroLig.solta = up; /* revisor 4: sair da tela no meio do Shift + arrastar tira os ouvintes do documento */
+    let semClique = 0; c.addEventListener('click', ev => { if (Date.now() - semClique < 400) { semClique = 0; ev.preventDefault(); ev.stopPropagation(); } }, true);
+    c.addEventListener('mousedown', ev => {
+      if (!ev.shiftKey || ev.button !== 0 || (ev.target.closest && (ev.target.closest('.sobre') || ev.target.closest('.leaflet-control')))) return;
+      ev.preventDefault(); ev.stopPropagation(); corta(map); sh = { a0: angC(ev), g0: ang(map) }; c.classList.add('mon-girando');
+      document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up);
+    }, true);
+  }
+  return { liga, desliga, ang, alvo, para, ouvir, tela, paraMapa, norm, gira, LIMIAR };
+})();
+
 /* ===== mapa.js ===== */
 /* Monitoramento · mapa.js — mapa de verdade (Leaflet 1.9, BSD-2) com satélite, áreas, pinos, caminho e mapa de calor. Prefixo: Mapa.
    Mapa de calor: camada própria em canvas (interpolação suave, cortada pelo contorno da área). O plugin leaflet.heat foi avaliado e
@@ -2568,15 +2749,16 @@ const Mapa = (function () {
     initialize(op) { this.op = op; },
     onAdd(map) {
       this._map = map; const c = this._c = L.DomUtil.create('canvas', 'mon-calor'); c.style.pointerEvents = 'none';
-      map.getPane('overlayPane').appendChild(c); map.on('moveend zoomend resize', this._r, this); map.on('zoomstart', this._oculta, this); this._r();
+      map.getPane('overlayPane').appendChild(c); map.on('moveend zoomend resize giro', this._r, this); map.on('zoomstart', this._oculta, this); this._r();
     },
-    onRemove(map) { map.off('moveend zoomend resize', this._r, this); map.off('zoomstart', this._oculta, this); this._c.remove(); },
+    onRemove(map) { map.off('moveend zoomend resize giro', this._r, this); map.off('zoomstart', this._oculta, this); this._c.remove(); },
     _oculta() { this._c.style.opacity = 0; },
     _r() {
-      const m = this._map, c = this._c, s = m.getSize(), op = this.op; c.width = s.x; c.height = s.y; L.DomUtil.setPosition(c, m.containerPointToLayerPoint([0, 0])); c.style.opacity = 1;
-      const x = c.getContext('2d'), pts = op.pontos.map(p => { const q = m.latLngToContainerPoint([p.lat, p.lng]); return { x: q.x, y: q.y, v: p.v }; });
+      /* v0.6.19: com o mapa girado, o calor cobre a diagonal da tela (os cantos não ficam sem cor) */
+      const m = this._map, c = this._c, s0 = m.getSize(), op = this.op, dg = Math.hypot(s0.x, s0.y), fx = m._giroAng ? Math.ceil((dg - s0.x) / 2) : 0, fy = m._giroAng ? Math.ceil((dg - s0.y) / 2) : 0, s = s0.add([2 * fx, 2 * fy]); c.width = s.x; c.height = s.y; L.DomUtil.setPosition(c, m.containerPointToLayerPoint([-fx, -fy])); c.style.opacity = 1; /* revisor 6: um quadrado da diagonal */
+      const cp = ll => m.latLngToContainerPoint(ll).add([fx, fy]), x = c.getContext('2d'), pts = op.pontos.map(p => { const q = cp([p.lat, p.lng]); return { x: q.x, y: q.y, v: p.v }; });
       if (!pts.length) return;
-      x.save(); x.beginPath(); op.poly.forEach((p, i) => { const q = m.latLngToContainerPoint(p); i ? x.lineTo(q.x, q.y) : x.moveTo(q.x, q.y); }); x.closePath(); x.clip();
+      x.save(); x.beginPath(); op.poly.forEach((p, i) => { const q = cp(p); i ? x.lineTo(q.x, q.y) : x.moveTo(q.x, q.y); }); x.closePath(); x.clip();
       const mpp = 40075016.686 * Math.cos(m.getCenter().lat * Math.PI / 180) / Math.pow(2, m.getZoom() + 8), sig = Math.max(14, op.espM * .75 / mpp), st = Math.max(2, Math.round(sig / 9)), lim = op.limites;
       for (let py = 0; py < s.y; py += st) for (let px = 0; px < s.x; px += st) {
         let sw = 0, sv = 0;
@@ -2615,6 +2797,8 @@ const Mapa = (function () {
     op = op || {};
     const map = L.map(el, { zoomControl: false, attributionControl: true, zoomSnap: 0.25, zoomDelta: 1, wheelPxPerZoomLevel: 90, preferCanvas: false, tap: true, maxZoom: TILES.maxZoom, zoomAnimation: true }).setView(op.centro || [-5.2731, -38.1547], op.zoom || 15);
     map.attributionControl.setPrefix(false);
+    /* v0.6.19 · ITEM 420: girar o mapa com motor nosso (giro.js); por enquanto no editor do desenho e no mapa geral */
+    if (op.giro && typeof Giro !== 'undefined') Giro.liga(map, { gestos: op.giro !== 'sem-gestos' });
     const tile = L.tileLayer(TILES.url, { attribution: TILES.attr, maxNativeZoom: TILES.maxNativeZoom, maxZoom: TILES.maxZoom, crossOrigin: true, keepBuffer: 4, updateWhenIdle: false }).addTo(map);
     /* v0.6.7 revisor 14: a fazenda tem a sua própria camada, por baixo dos talhões (o SVG dos talhões fica por cima) */
     map.createPane('fzPane').style.zIndex = 390; const fzR = L.svg({ pane: 'fzPane' });
@@ -2752,7 +2936,18 @@ const Mapa = (function () {
       euRumo(g) { const el = api._eu && api._eu.getElement(), s = el && el.querySelector('.mon-eu-s'); if (!s) return;
         if (g == null) { s.classList.remove('on'); return; } api._rumoAng = Rumo.suave(api._rumoAng, g); s.style.transform = 'rotate(' + api._rumoAng.toFixed(1) + 'deg)'; s.classList.add('on'); },
       euSai() { if (api._rumoOff) { api._rumoOff(); api._rumoOff = null; } api._rumoAng = null; if (api._eu) { map.removeLayer(api._eu); api._eu = null; } if (api._euC) { map.removeLayer(api._euC); api._euC = null; } },
-      destroy() { if (api._rumoOff) { api._rumoOff(); api._rumoOff = null; } try { map.stop(); } catch (e) {} map.remove(); } /* v0.6.6: para o voo do mapa antes de sair (sair no meio do voo dava erro do Leaflet) */
+      /* v0.6.19 · botões do giro numa coluna de botões do mapa: no PC, girar 15° para cada lado; o norte aparece com o mapa girado.
+         primeiro: o norte vai no começo da coluna (mapa geral, coluna de baixo); senão, no fim (editor, coluna de cima) */
+      giroBotoes(col, o) {
+        if (!col || !map._giroLig) return; o = o || {}; const bt = (cls, ic, rot) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ib ' + cls; b.setAttribute('aria-label', rot); b.title = rot; b.innerHTML = ico(ic); return b; };
+        const n = bt('mon-norte', 'norte', 'Voltar o norte para cima'), lst = [];
+        if (typeof SO_PC === 'function' && SO_PC()) { const e = bt('mon-gE', 'girarE', 'Girar o mapa 15° para a esquerda'), d = bt('mon-gD', 'girarD', 'Girar o mapa 15° para a direita'); e.title += ' (ou Shift + arrastar)'; d.title += ' (ou Shift + arrastar)';
+          e.onclick = () => Giro.para(map, Giro.alvo(map) - 15, 150); d.onclick = () => Giro.para(map, Giro.alvo(map) + 15, 150); lst.push(e, d); }
+        n.onclick = () => { Giro.para(map, 0, 350); n.blur(); try { map.getContainer().focus({ preventScroll: true }); } catch (e) {} }; /* revisor 7: o foco não fica num botão que vai sumir */ if (o.primeiro) { lst.unshift(n); lst.reverse().forEach(b => col.insertBefore(b, col.firstChild)); } else { lst.push(n); lst.forEach(b => col.appendChild(b)); }
+        const sv = n.querySelector('svg'), mostra = g => { n.classList.toggle('on2', !!g); n.tabIndex = g ? 0 : -1; n.setAttribute('aria-hidden', g ? 'false' : 'true'); sv.style.transform = g ? 'rotate(' + g.toFixed(1) + 'deg)' : ''; };
+        mostra(Giro.ang(map)); api._giroOff = Giro.ouvir(map, mostra);
+      },
+      destroy() { if (api._giroOff) { api._giroOff(); api._giroOff = null; } if (map._giroLig) Giro.desliga(map); if (api._rumoOff) { api._rumoOff(); api._rumoOff = null; } try { map.stop(); } catch (e) {} map.remove(); } /* v0.6.6: para o voo do mapa antes de sair (sair no meio do voo dava erro do Leaflet) */
     };
     map.on('zoomend', () => { api.rotulosAuto(); api.fzPerto(); api._pinDesenha(false); api._areaAgrupa(true); }); /* v0.6.11: reagrupa os talhões */ /* v0.6.10: reagrupa os pinos */
     return api;
@@ -3066,7 +3261,7 @@ function vistaGuarda(m) { if (S.mapa !== m || !D.areas.length) return; const c =
 const enquadraTalhoes = (m, animar) => { const p = talhoesPoly(); if (p.length) m.fit(p, { animar, maxZoom: 18, paddingTopLeft: [8, 64], paddingBottomRight: [8, 8] }); };
 /* revisor 2: o lugar guardado vale se algum talhão aparece nele, mesmo sem nenhum canto à vista (zoom no meio de um talhão grande) */
 const vistaTemTalhao = b => D.areas.some(a => L.latLngBounds(a.aneis && a.aneis.length > 1 ? a.aneis.flat() : a.poly).intersects(b));
-I.mapa = n => { MED.on = false; MED.g = null; if (n) n._fim = () => { euDesliga(); medirFecha(); }; const vs = vistaLe(); S.mapa = Mapa.criar($('#mm'), vs ? { centro: vs.c, zoom: vs.z } : { centro: (D.cfg.centro) || [-5.2731, -38.1547], zoom: D.cfg.zoom || 15 }); filtroGeral(); desenhaGeral();
+I.mapa = n => { MED.on = false; MED.g = null; if (n) n._fim = () => { euDesliga(); medirFecha(); }; const vs = vistaLe(); S.mapa = Mapa.criar($('#mm'), vs ? { centro: vs.c, zoom: vs.z, giro: true } : { centro: (D.cfg.centro) || [-5.2731, -38.1547], zoom: D.cfg.zoom || 15, giro: true }); S.mapa.giroBotoes($('#mp .mon-ctl'), { primeiro: true }); /* v0.6.19 · ITEM 420: abre sempre com o norte para cima */ filtroGeral(); desenhaGeral();
   /* o lugar guardado só vale se mostra pelo menos um talhão (senão o mapa abriria num lugar vazio, longe dos lotes) */
   if (!vs || (D.areas.length && !vistaTemTalhao(S.mapa.map.getBounds()))) enquadraTalhoes(S.mapa, false);
   { const m = S.mapa; m.map.on('moveend', () => vistaGuarda(m)); } S.mapa.map.on('click', ev => { fecharDDs(); if (MED.on) medirPonto([ev.latlng.lat, ev.latlng.lng]); });
@@ -3754,7 +3949,7 @@ const areaTF = () => (TF.alvo === 'talhao' ? formaGravar().ha : TF.cant.length >
 const numBR = v => { v = String(v == null ? '' : v).trim(); if (v.indexOf(',') >= 0) v = v.replace(/\./g, '').replace(',', '.'); return v === '' ? NaN : +v; };
 T.tal = p => { if (p && (p.alvo === 'fazenda' || p.alvo === 'estrutura')) { const tit = fazAbreTF(p); return '<div class="tela" data-s="tal">' + topo(tit, '') + '<div class="passos" id="pas"></div><div id="tcorpo" style="flex:1;min-height:0;display:flex;flex-direction:column;position:relative"></div><div class="rodape" id="trod"></div><div class="sheet" id="sh"></div></div>'; } /* v0.6.7: o mesmo editor para a fazenda e as estruturas */
   const t = p && p.id ? D.talhoes.find(x => x.id === p.id) : null;
-  Object.assign(TF, { alvo: 'talhao', eid: null, avisouCod: false, passo: t ? 1 : 0, id: t ? t.id : null, nome: t ? t.codigo : '', cult: t ? capital(t.cultura) || 'Acerola' : 'Acerola', variedade: t ? capital(t.variedade) : '', ha: t ? String(t.hectares || '').replace('.', ',') : '', ps: t ? t.ptsSolo || '' : '', pf: t ? t.ptsFolha || '' : '', pr: t ? t.ptsFruta || '' : '',
+  Object.assign(TF, { mapaGiro: 0 /* v0.6.19 · revisor 1: talhão aberto de novo começa com o norte para cima */, alvo: 'talhao', eid: null, avisouCod: false, passo: t ? 1 : 0, id: t ? t.id : null, nome: t ? t.codigo : '', cult: t ? capital(t.cultura) || 'Acerola' : 'Acerola', variedade: t ? capital(t.variedade) : '', ha: t ? String(t.hectares || '').replace('.', ',') : '', ps: t ? t.ptsSolo || '' : '', pf: t ? t.ptsFolha || '' : '', pr: t ? t.ptsFruta || '' : '',
     motivo: '', avisou80: false, pilha: [], extrasMexeu: false, outros: t && t.geo ? Geo.decodifica(t.geo).slice(1) : [], ruas: t ? Cultivo.ruasDe(t).filter(r => r.pts.length > 1) : [], /* v0.6.16: revisor I1, I4 e I5 */
     cant: t && t.geo ? Geo.decodifica(t.geo)[0] : [], arcos: {}, ladoSel: null, arcoLarg: null, avisouSolta: false, modo: t && t.pivoGeo ? 'setor' : 'cantos', andando: false, trilha: [], pivoId: t && t.pivoGeo ? t.pivoGeo.pivoId : (D.pivos[0] || {}).id || null, r0: t && t.pivoGeo ? t.pivoGeo.rumo0 : 0, r1: t && t.pivoGeo ? t.pivoGeo.rumo1 : 90, fonte: t && t.geoFonte || 'cantos', voou: false, voouBom: false });
   const ac = arcosLe(t); if (ac && !t.pivoGeo) { TF.cant = ac.cant; TF.arcos = ac.arcos; } /* v0.6.17: os cantos e as curvas guardados */
@@ -3844,7 +4039,9 @@ function setorLivre(pv) {
 }
 function iniciaDesenho() {
   const ref = TF.cant.length ? Geo.centro(TF.cant) : (D.cfg.centro || [-5.2731, -38.1547]);
-  S.mapa = Mapa.criar($('#dmm'), { centro: ref, zoom: 17 }); const mp = S.mapa.map;
+  S.mapa = Mapa.criar($('#dmm'), { centro: ref, zoom: 17, giro: true }); const mp = S.mapa.map;
+  /* v0.6.19 · ITEM 420: o mapa gira (dois dedos; no PC, Shift + arrastar ou os botões); enquanto o editor está aberto, o giro continua ao voltar de outra etapa */
+  if (TF.mapaGiro) Giro.para(mp, TF.mapaGiro); Giro.ouvir(mp, g => { TF.mapaGiro = g; }); S.mapa.giroBotoes($('#deu'));
   if (TF.cant.length > 2) mp.fitBounds(L.latLngBounds(TF.cant), { animate: false, paddingTopLeft: [40, 90], paddingBottomRight: [70, 190] }); /* v0.6.16 · crítico 7: os cantos de baixo não ficam atrás dos botões */ else if (TF.cant.length === 1) mp.setView(TF.cant[0], 18, { animate: false }); /* v0.6.7 revisor 5 */ else if (D.areas.length) { mp.fitBounds(L.latLngBounds(todosPoly()), { animate: false }); mp.setZoom(Math.min(18, mp.getZoom() + 1), { animate: false }); }
   /* contornos que já existem, em tom neutro, para encostar o novo talhão */
   D.areas.filter(a => a.id !== TF.id).forEach(a => L.polygon(formaArea(a), { color: '#fff', weight: 1.4, fillOpacity: .06, opacity: .7, interactive: false }).addTo(mp));
@@ -3861,15 +4058,15 @@ function iniciaDesenho() {
   mp.on('click', ev => { if (TF.modo !== 'cantos' || (S._lupaFim && Date.now() - S._lupaFim < 400)) return; fotoTF(); TF.arcos = Edita.arcosInsere(TF.arcos, TF.cant.length); TF.cant.push([ev.latlng.lat, ev.latlng.lng]); TF.fonte = 'cantos'; TF.mexeu = true; desenhoRender(); });
   /* toque longo: lupa para escolher o ponto com precisão */
   const el = $('#dmm'); let st = null, mini = null;
-  const lupaPos = ev => { const lp = $('#lp'), r = $('#dm').getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top; lp.style.left = Math.max(4, Math.min(r.width - 100, x - 48)) + 'px'; lp.style.top = Math.max(60, y - 130) + 'px'; const ll = mp.containerPointToLatLng([ev.clientX - el.getBoundingClientRect().left, ev.clientY - el.getBoundingClientRect().top]); if (mini) mini.setView(ll, Math.min(21, mp.getZoom() + 2), { animate: false }); return ll; };
-  el.addEventListener('pointerdown', ev => { if (TF.modo !== 'cantos' || ev.target.closest('.leaflet-marker-icon') || ev.target.closest('.sobre')) return; st = { x: ev.clientX, y: ev.clientY, lp: false, t: setTimeout(() => { if (!st) return; st.lp = true; mp.dragging.disable(); const lp = $('#lp'); lp.style.opacity = 1; if (!mini) { mini = TF.mini = L.map(lp, { zoomControl: false, attributionControl: false, dragging: false, touchZoom: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, zoomAnimation: false }); L.tileLayer(Mapa.TILES.url, { maxNativeZoom: Mapa.TILES.maxNativeZoom, maxZoom: 22 }).addTo(mini); } mini.setView(mp.getCenter(), mp.getZoom() + 2, { animate: false }); mini.invalidateSize(); st.ll = lupaPos(ev); }, 350) }; });
+  const lupaPos = ev => { const lp = $('#lp'), r = $('#dm').getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top; lp.style.left = Math.max(4, Math.min(r.width - 100, x - 48)) + 'px'; lp.style.top = Math.max(60, y - 130) + 'px'; const ll = mp.mouseEventToLatLng(ev); /* v0.6.19: com o mapa girado, o ponto da tela volta para o mapa */ if (mini) { mini.setView(ll, Math.min(21, mp.getZoom() + 2), { animate: false }); Giro.para(mini, Giro.ang(mp)); } return ll; };
+  el.addEventListener('pointerdown', ev => { if (TF.modo !== 'cantos' || ev.shiftKey /* v0.6.19 · revisor 3: Shift é girar o mapa */ || ev.target.closest('.leaflet-marker-icon') || ev.target.closest('.sobre')) return; st = { x: ev.clientX, y: ev.clientY, lp: false, t: setTimeout(() => { if (!st) return; st.lp = true; mp.dragging.disable(); const lp = $('#lp'); lp.style.opacity = 1; if (!mini) { mini = TF.mini = L.map(lp, { zoomControl: false, attributionControl: false, dragging: false, touchZoom: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, zoomAnimation: false }); L.tileLayer(Mapa.TILES.url, { maxNativeZoom: Mapa.TILES.maxNativeZoom, maxZoom: 22 }).addTo(mini); Giro.liga(mini, { gestos: false }); /* v0.6.19: a lupa gira junto */ } mini.setView(mp.getCenter(), mp.getZoom() + 2, { animate: false }); mini.invalidateSize(); st.ll = lupaPos(ev); }, 350) }; });
   el.addEventListener('pointermove', ev => { if (!st) return; if (!st.lp) { if (Math.hypot(ev.clientX - st.x, ev.clientY - st.y) > 8) { clearTimeout(st.t); st = null; } return; } st.ll = lupaPos(ev); });
   const fim = ev => { if (!st) return; clearTimeout(st.t); if (st.lp) { fotoTF(); TF.arcos = Edita.arcosInsere(TF.arcos, TF.cant.length); TF.cant.push([st.ll.lat, st.ll.lng]); TF.fonte = 'cantos'; TF.mexeu = true; S._lupaFim = Date.now(); $('#lp').style.opacity = 0; mp.dragging.enable(); desenhoRender(); } st = null; };
   el.addEventListener('pointerup', fim); el.addEventListener('pointercancel', () => { if (st && st.lp) { $('#lp').style.opacity = 0; mp.dragging.enable(); } if (st) clearTimeout(st.t); st = null; });
 }
 function mudaModoTF(v) {
   if ((v === 'mover' || v === 'girar' || v === 'curva') && (TF.cant.length < 3 || TF.modo === 'setor')) { toast(TF.modo === 'setor' ? 'O setor de pivô se ajusta pelas alças da borda' : 'Marque pelo menos 3 cantos antes'); setTimeout(() => ddMarca('modo', TF.modo), 0); return; } /* v0.6.16 */
-  if (v === 'girar') { TF.giroRumo = 0; TF.giroBase = 0; TF.giro = 0; } /* crítico 9: a alça começa à esquerda, longe dos botões */
+  if (v === 'girar') { TF.giroRumo = S.mapa && S.mapa.map._giroLig ? (360 - Giro.ang(S.mapa.map)) % 360 : 0; TF.giroBase = 0; TF.giro = 0; } /* v0.6.19: com o mapa girado, a alça começa no alto da tela, como antes */ /* crítico 9: a alça começa à esquerda, longe dos botões */
   if (TF.andando) caminhar(); const era = TF.modo; TF.modo = v;
   if (v === 'setor') { const pv = pivo(TF.pivoId) || D.pivos[0]; if (pv) { TF.pivoId = pv.id; if (era !== 'setor') { const [a, b] = setorLivre(pv); TF.r0 = a; TF.r1 = b; } S.mapa.map.fitBounds(L.latLngBounds(Geo.fatia(pv.centro, pv.raioM, 0, 360)), { animate: false, padding: [40, 40] }); } }
   else if (era === 'setor') { TF.cant = []; TF.arcos = {}; TF.fonte = v === 'andar' ? 'gps' : 'cantos'; }
@@ -4031,7 +4228,7 @@ const soPonto = () => TF.alvo === 'estrutura' && TF.forma === 'ponto';
 const minPontos = () => (soPonto() ? 1 : 3);
 function fazAbreTF(p) {
   const faz = p.alvo === 'fazenda', e = faz ? fazItem('fazenda') : p.eid ? fazItem(p.eid) : null, cat = (e && e.cat) || 'sede';
-  Object.assign(TF, { alvo: p.alvo, eid: e ? e.id : null, id: null, passo: 0, guardaF: null, mexeu: false, arcos: {}, pilha: [], /* v0.6.17 · revisor 2 */ cat: faz ? 'fazenda' : cat, nome: faz ? FAZ_NOME() : (e ? e.nome || '' : ''),
+  Object.assign(TF, { mapaGiro: 0, alvo: p.alvo, eid: e ? e.id : null, id: null, passo: 0, guardaF: null, mexeu: false, arcos: {}, pilha: [], /* v0.6.17 · revisor 2 */ cat: faz ? 'fazenda' : cat, nome: faz ? FAZ_NOME() : (e ? e.nome || '' : ''),
     forma: e ? (e.geo ? 'contorno' : 'ponto') : estTipo(cat)[2], ha: e && e.haDoc ? String(e.haDoc).replace('.', ',') : '', cant: e ? (e.geo ? Geo.decodifica(e.geo)[0] : e.pos ? [e.pos] : []) : [], modo: 'cantos', andando: false, trilha: [], fonte: (e && e.fonte) || 'cantos', voou: false, voouBom: false, avisouCod: true });
   return faz ? (e ? 'Contorno da fazenda' : 'Marcar o contorno da fazenda') : e ? 'Editar: ' + (e.nome || estTipo(cat)[1]) : 'Nova estrutura';
 }
@@ -5119,7 +5316,7 @@ function ladoMarca(i) {
   const m = S.mapa; if (!m) return; m.grupo.eachLayer(l => { if (l.options && l.options._lsel) m.grupo.removeLayer(l); }); if (i == null) return;
   const n = TF.cant.length, A = TF.cant[i], B = TF.cant[(i + 1) % n], a = (TF.arcos || {})[i], pts = [A].concat(a ? Edita.expande([A, B, B], { 0: a }, pivo).slice(1, -1) : []).concat([B]);
   L.polyline(pts, { color: '#fff', weight: 6, opacity: .95, interactive: false, _lsel: 1 }).addTo(m.grupo);
-  const mp = m.map, sz = mp.getSize(), q = mp.latLngToContainerPoint(Edita.meioLado(A, B, a, pivo)); if (q.y > sz.y * 0.42) mp.panBy([0, q.y - sz.y * 0.3], { animate: !REDUZ_MOV(), duration: .25 });
+  const mp = m.map, sz = mp.getSize(), q = Giro.tela(mp, mp.latLngToContainerPoint(Edita.meioLado(A, B, a, pivo))); if (q.y > sz.y * 0.42) { const v = Giro.gira(0, q.y - sz.y * 0.3, -Giro.ang(mp)); mp.panBy(v, { animate: !REDUZ_MOV(), duration: .25 }); } /* v0.6.19: subir na tela, também com o mapa girado */
 }
 /* o detalhe e o Revisar dizem quando um lado segue um pivô */
 function segueTxt(lista, n) { const a = (Array.isArray(lista) ? lista : []).find(x => x && x.tipo === 'pivo'); return a && n ? '; lado ' + (a.lado + 1) + '–' + ((a.lado + 1) % n + 1) + ' segue a borda do ' + pivoNome(a.pivoId) : ''; }
