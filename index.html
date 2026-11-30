@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR" data-t="claro"><head><meta charset="utf-8"><script>/* v0.6.2 · tema antes do primeiro desenho (sem piscar claro) */try{var t=localStorage.getItem('monitoramento-tema');if(t!=='claro'&&t!=='escuro')t=matchMedia('(prefers-color-scheme: dark)').matches?'escuro':'claro';document.documentElement.dataset.t=t}catch(e){}</script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#121524">
 <title>Monitoramento</title>
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>/* ===== leaflet.css (BSD-2) ===== */
 /* required styles */
@@ -761,8 +761,9 @@ td.n,th.n{text-align:right}
 textarea.inp{height:90px;padding:10px 12px;resize:none}
 .form{padding:14px;display:flex;flex-direction:column;gap:14px;overflow:auto;flex:1}
 .passos{display:flex;gap:6px;padding:10px 14px;background:var(--ab1);border-bottom:1px solid var(--abd)}
-.passos div{flex:1;font-size:12.5px;font-weight:600;color:var(--atx3)}.passos div i{display:block;height:4px;border-radius:2px;background:var(--abd);margin-bottom:5px;transition:background .25s}
-.passos div.on{color:var(--aaTx)}.passos div.on i,.passos div.ok i{background:var(--aa)}
+.passos div{flex:1;font-size:12.5px;font-weight:600;color:var(--atx3)}.passos div i{display:block;height:4px;border-radius:2px;background:var(--abd);margin-bottom:5px;position:relative;overflow:hidden}
+.passos div i::after{content:'';position:absolute;inset:0;background:var(--aa);opacity:0;transition:opacity .25s} /* v0.6.20 · auditoria: a barra da etapa acende pela opacidade (antes animava a cor de fundo) */
+.passos div.on{color:var(--aaTx)}.passos div.on i::after,.passos div.ok i::after{opacity:1}
 .rodape{display:flex;gap:8px;padding:10px 14px;background:var(--ab1);border-top:1px solid var(--abd);flex:none}.rodape .btn{flex:1}
 .step{display:flex;align-items:center;border:1px solid var(--abd);border-radius:var(--rs);overflow:hidden;background:var(--ab1)}
 .step button{width:48px;height:44px;border:0;background:var(--ab2);font-size:22px;font-weight:600}
@@ -1074,6 +1075,8 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 .mon-ctl .ib.mon-norte{opacity:0;pointer-events:none;transition:background-color .15s,opacity .15s}
 .mon-ctl .ib.mon-norte.on2{opacity:1;pointer-events:auto}
 @media (prefers-reduced-motion:reduce){.mon-ctl .ib.mon-norte{transition:none}}
+/* v0.6.20 · auditoria: campo que não se muda (ex.: o nome do pivô ao editar) não parece campo editável */
+.inp:disabled{background:transparent;border-style:dashed;border-color:var(--atx3);color:var(--atx2);-webkit-text-fill-color:var(--atx2);opacity:1;cursor:default} /* revisor 3: o Safari do iPhone não clareia o texto; a borda tracejada aparece também no escuro */
 </style></head><body>
 <div id="app"><nav class="rail" id="rail"></nav><div id="view"></div><nav class="nav" id="nav"></nav></div>
 <div class="sheet cheia" id="gsh" style="z-index:900"></div><div class="sheet" id="gsh2" style="z-index:910"></div><div class="ft-fund" id="fg" style="z-index:950"></div><div class="toast" id="toast" role="status" style="z-index:990"></div>
@@ -1113,7 +1116,7 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 
 /* ===== versao.js ===== */
 /* Monitoramento · versão do módulo (o montar.py lê esta linha e carimba o cache do sw.js). */
-const VERSAO = '0.6.19';
+const VERSAO = '0.6.20';
 
 /* ===== icones.js ===== */
 /* Monitoramento · icones.js — ícones do módulo (traço de 24 px, cor herdada) e atalhos. Os 4 estádios têm ícone próprio. Prefixo: ico/P. */
@@ -1419,7 +1422,7 @@ if (typeof module !== 'undefined') module.exports = Hist;
    Montado em 29/11/2026 a partir de publicações da Embrapa (uma por cultura, link em `fonte`). Os nomes científicos foram
    conferidos com essa literatura, mas a lista é um ponto de partida: o agrônomo confirma o que fica e define os limites.
    Cada praga entra com UM indicador de presença e SEM limite: é contada na visita, mas não pinta o mapa até ter Controle e
-   Dano (regra C8). Inimigo natural não pinta nunca (C10). Sem fotos: o Elias coloca as dele.
+   Dano (regra C8). Inimigo natural não pinta nunca (C10). Sem fotos: o dono coloca as dele.
    Prefixo: Catalogo. */
 const Catalogo = (function () {
   const CAT = { I: 'Inseto', A: 'Ácaro', D: 'Doença', N: 'Nematoide', E: 'Inimigo natural' };
@@ -1954,7 +1957,7 @@ const Edita = (() => {
 /* ===== cultivo.js ===== */
 /* Monitoramento · cultivo.js — v0.6.12 · pedido do ITEM 344 (b): partes sem cultivo dentro do talhão e do pivô.
    - Ruas (carreadores): riscadas como linha sobre o talhão; cada uma tem a largura (padrão 6 m: dois carros médios numa estrada
-     de mão dupla, regra do Elias de 29/11). A faixa da rua é a linha engordada (metade da largura para cada lado, cantos redondos).
+     de mão dupla, regra do dono de 29/11). A faixa da rua é a linha engordada (metade da largura para cada lado, cantos redondos).
    - Centro do pivô: um círculo sem cultivo, com o raio em metros guardado no pivô (centroM).
    A área cultivada é o desenho menos essas partes (união e diferença pelo polygon-clipping, MIT, embutido). Prefixo: Cultivo. */
 const Cultivo = (function () {
@@ -2425,7 +2428,7 @@ const Seed = (function () {
     areas.forEach((a, i) => {
       [0, 7, 14].forEach((extra, k) => {
         const idade = k, data = dataAntes(hoje, a._dias + extra);
-        visitas.push({ id: 'v_' + a.id + '_' + k, areaId: a.id, data, executor: 'Elias', distM: Math.round(Geo.caminho(a.poly) * 1.4), minutos: 60 + i * 3, pontos: pontosDe(a, a._hot, idade, i * 31 + k * 7 + 5) });
+        visitas.push({ id: 'v_' + a.id + '_' + k, areaId: a.id, data, executor: 'Monitor da demonstração', distM: Math.round(Geo.caminho(a.poly) * 1.4), minutos: 60 + i * 3, pontos: pontosDe(a, a._hot, idade, i * 31 + k * 7 + 5) });
       });
     });
     /* v0.6.8 · no último monitoramento do TD10, duas pessoas (Ana e Bruno, nomes inventados) dividiram o talhão: cada uma tem a sua visita no mesmo dia */
@@ -3250,7 +3253,7 @@ function avisoAberta() {
   el.innerHTML = '<div class="mon-ab-t"><b>Visita do ' + esc(a.nome) + ' em aberto</b><small>Guardada ' + esc(quandoGuardou(g.em)) + (n ? ' · ' + n + (n === 1 ? ' ponto' : ' pontos') : '') + esc(de) + '</small></div><button class="btn pr sm" data-act="retomaAb">' + ico('play') + 'Continuar</button>';
   el.classList.add('on');
 }
-/* v0.6.10 · pedido do Elias (23/11, 19h15: "abrir o mapa mais perto dos meus lotes"; escolha: "Onde parei"): o mapa geral abre no lugar
+/* v0.6.10 · pedido do dono (23/11, 19h15: "abrir o mapa mais perto dos meus lotes"; escolha: "Onde parei"): o mapa geral abre no lugar
    e no zoom em que foi deixado neste aparelho. Na primeira vez (ou sem lugar guardado), enquadra só os talhões, de perto, sem contar
    pontos fixos e estruturas, e com folga para o filtro em cima. Sem talhão nenhum, nada é guardado. */
 const VISTA_CH = 'monitoramento-vista';
@@ -3441,7 +3444,7 @@ function cartaoMon(a, dia) {
 
 /* ===== telas2.js ===== */
 /* Monitoramento · telas2.js — Monitorar (GPS, pontos, fotos), Semana e Anotações. */
-const usuario = () => (D.cfg && D.cfg.usuario) || 'Elias';
+const usuario = () => (D.cfg && D.cfg.usuario) || 'Monitor da demonstração'; /* v0.6.20 · auditoria: sem nome de pessoa real no código */
 const ESTADIOS = [['vegetativo', 'Vegetativo'], ['floracao', 'Floração'], ['frutificacao', 'Frutificação'], ['colheita', 'Colheita']];
 function nivelPtTodas(p, a) { let r = null; INDS().forEach(x => { r = Sev.pior(r, Sev.nivelPonto(p, x.ind, a.metodologia)); }); return r || 'X'; }
 
@@ -3884,7 +3887,7 @@ T.talDet = p => { const t = D.talhoes.find(x => x.id === p.id); if (!t) return '
     (t.inicio ? kv('Desde', fmtD(t.inicio) + '/' + t.inicio.slice(0, 4)) : '') + '</div>' +
     (t.geo ? '<button class="btn" data-act="talSem" data-v="' + esc(t.id) + '" style="width:100%">' + ico('retang') + (ar && ar.util ? 'Partes sem cultivo (' + scResumo(ar) + ')' : 'Ruas' + (t.pivoGeo ? ' e centro do pivô' : '') + ' sem cultivo') + '</button>' : '') +
     (t.geo && t.pivoGeo && pivo(t.pivoGeo.pivoId) ? '<button class="btn" data-act="pivEdita" data-v="' + esc(t.pivoGeo.pivoId) + '" style="width:100%">' + ico('pivo') + 'Editar o ' + esc(pivo(t.pivoGeo.pivoId).nome) + ' inteiro</button>' : '') + /* v0.6.16 */
-    (t.geo && Math.abs(d) > .05 ? '<div class="aviso D">' + (ar && ar.util ? 'A área cultivada tem ' : 'O desenho tem ') + virg(Math.abs(d) * 100, 1) + '% ' + (d > 0 ? 'a mais' : 'a menos') + ' que o documento. Confira o contorno ou os hectares.</div>' : '') + histDesenhoHTML(t) + /* crítico 16: o aviso fica perto dos hectares */
+    (t.geo && Math.abs(d) > .05 ? '<div class="aviso D">' + (ar && ar.util ? 'A área cultivada tem ' : 'O desenho tem ') + virg(Math.abs(d) * 100, 1) + '% ' + (d > 0 ? 'a mais' : 'a menos') + (Math.abs(haContrato(t) - (+t.hectares || 0)) > 1e-9 ? ' que o contrato' : ' que o documento') + '. Confira o contorno ou os hectares.</div>' : '') + histDesenhoHTML(t) + /* crítico 16: o aviso fica perto dos hectares */
     '</div><div class="rodape">' + (t.geo ? '<button class="btn" data-act="talBaixa" data-v="' + esc(t.id) + '">' + ico('baixar') + 'Baixar</button>' : '') + '<button class="btn pr" data-act="talMarca" data-v="' + esc(t.id) + '">' + ico('retang') + (t.geo ? (t.pivoGeo ? 'Editar só o ' + esc(t.codigo) : 'Editar o desenho') : 'Marcar o lugar no mapa') + '</button></div></div>'; /* crítico 2, A3: o mesmo rodapé do editor, meio a meio */ }; /* revisor 7: cabe ao lado de "Baixar" num celular de 360 px */
 I.talDet = (n, p) => { const t = D.talhoes.find(x => x.id === p.id), el = n && n.querySelector('#tdm'); if (t && t.geo && el && n.isConnected && !el._leaflet_id) { const ar = areaDeTalhao(t); S.mapa = miniMapa(el, Geo.decodifica(t.geo), m => (ar.semCult || []).forEach(q => L.polygon(q, { color: '#fff', weight: 1, dashArray: '3 4', fillColor: '#2b2a25', fillOpacity: .62, interactive: false }).addTo(m.grupo))); } }; /* v0.6.12: as partes sem cultivo por cima */ /* M60-01: todos os pedaços */
 
@@ -3896,7 +3899,7 @@ T.piv = p => { if (p && p.id && pivCarrega(p.id)) return pivEdHTML(); Object.ass
   '<div class="fld"><span>Áreas dentro do pivô (no máximo 4)</span><div class="step"><button data-act="pn" data-d="-1" aria-label="Menos">−</button><b id="pf-c">3</b><button data-act="pn" data-d="1" aria-label="Mais">+</button></div></div>' + ddHTML('pcult', 'Cultura', culturasItens('Acerola'), 'Acerola') + cultOutraHTML('pf-co', false) + '<div class="kv" id="pf-kv"></div></div><div class="rodape"><button class="btn" data-act="back">Cancelar</button><button class="btn pr" id="pf-sv" data-act="salvaPiv">Salvar pivô</button></div></div>'; };
 /* v0.6.13 · ITEM 375: a lista de culturas (culturasItens) mudou para a telas9.js: catálogo + as em uso + "Outra cultura" */
 const letra = k => String.fromCharCode(65 + k);
-/* o desenho na tela é redondo (1,5°); o que é gravado continua a cada 6°, como sempre (decisão a confirmar com o Elias) */
+/* o desenho na tela é redondo (1,5°); o que é gravado continua a cada 6°, como sempre (decisão a confirmar com o dono) */
 const partesPF = (cen, passo = PASSO_ARCO) => { const c = PF.cortes.slice().sort((a, b) => a - b); return c.map((r0, k) => { const r1 = k + 1 < c.length ? c[k + 1] : c[0] + 360, poly = Geo.setor(cen, PF.raio || 1, r0, c.length === 1 ? r0 + 360 : r1, passo); return { rumo0: r0, rumo1: c.length === 1 ? r0 + 360 : r1, poly, ha: Geo.areaHa(poly) }; }); };
 const alca = (k, cls) => L.divIcon({ className: 'mon-alca' + (cls ? ' ' + cls : ''), html: '<i></i>', iconSize: [44, 44], iconAnchor: [22, 22] });
 function prevPiv() {
@@ -3917,8 +3920,8 @@ function desenhaKvPiv(partes) {
   const usado = !PF.id && PF.nome && (nomeUsado(PF.nome) || partes.some((_, k) => nomeUsado(PF.nome + letra(k)))), fino = PF.n > 1 && partes.some(s => s.rumo1 - s.rumo0 < 5 || s.rumo1 - s.rumo0 > 355), raioRuim = !(PF.raio >= 20 && PF.raio <= 1000);
   $('#pf-av').innerHTML = usado ? '<div class="aviso D">Já existe um pivô ou talhão com o nome ' + esc(PF.nome) + '.</div>' : fino ? '<div class="aviso D">Duas divisões estão juntas demais: cada área precisa de pelo menos 5°.</div>' : raioRuim && PF.nome ? '<div class="aviso D">Raio entre 20 e 1.000 metros.</div>' : !PF.id && PF.nome && !codigoNoPadrao(PF.nome + 'A') ? '<div class="aviso D">As áreas vão se chamar ' + esc(PF.nome) + 'A, ' + esc(PF.nome) + 'B...: sem letras e 2 números (ex.: TD14) o EFCwork não acha a fazenda.</div>' : '';
   if (PF.divRuim && !usado && !fino && !raioRuim) $('#pf-av').innerHTML = '<div class="aviso D">A largura da estrada nas divisas precisa de 2 a 50 metros.</div>'; /* v0.6.18 · revisor 3 */
-  const aj = $('#pf-aj'); if (aj && !PF.ajTxt) aj.innerHTML = ''; /* revisor 9 */
-  $('#pf-sv').classList.toggle('des', !PF.nome || usado || fino || raioRuim || !!PF.divRuim || (!!PF.id && !PF.mexeu)); /* revisor D12: sem mudança, nada a salvar */
+  const aj = $('#pf-aj'); if (PF.ajTxt && (raioRuim || (PF.ajRaio != null && PF.ajRaio !== PF.raio))) PF.ajTxt = ''; /* v0.6.20 · Grok D6: o "Divisas ajustadas" era de outro raio */ if (aj && !PF.ajTxt) aj.innerHTML = ''; /* revisor 9 */
+  { const des = !PF.nome || usado || fino || raioRuim || !!PF.divRuim || (!!PF.id && !PF.mexeu), b = $('#pf-sv'); b.classList.toggle('des', des); b.setAttribute('aria-disabled', des ? 'true' : 'false'); } /* revisor D12: sem mudança, nada a salvar; v0.6.20 · Grok 112: o leitor de tela também sabe que está desligado */
 }
 I.piv = n => {
   S.mapa = Mapa.criar($('#pvmap'), { centro: (PF.id ? PF.centro0 : D.cfg.centro) || [-5.2731, -38.1547], zoom: 16 }); const ma = S.mapa.map; ma.on('moveend zoomend', prevPiv);
@@ -3951,7 +3954,7 @@ T.tal = p => { if (p && (p.alvo === 'fazenda' || p.alvo === 'estrutura')) { cons
   const t = p && p.id ? D.talhoes.find(x => x.id === p.id) : null;
   Object.assign(TF, { mapaGiro: 0 /* v0.6.19 · revisor 1: talhão aberto de novo começa com o norte para cima */, alvo: 'talhao', eid: null, avisouCod: false, passo: t ? 1 : 0, id: t ? t.id : null, nome: t ? t.codigo : '', cult: t ? capital(t.cultura) || 'Acerola' : 'Acerola', variedade: t ? capital(t.variedade) : '', ha: t ? String(t.hectares || '').replace('.', ',') : '', ps: t ? t.ptsSolo || '' : '', pf: t ? t.ptsFolha || '' : '', pr: t ? t.ptsFruta || '' : '',
     motivo: '', avisou80: false, pilha: [], extrasMexeu: false, outros: t && t.geo ? Geo.decodifica(t.geo).slice(1) : [], ruas: t ? Cultivo.ruasDe(t).filter(r => r.pts.length > 1) : [], /* v0.6.16: revisor I1, I4 e I5 */
-    cant: t && t.geo ? Geo.decodifica(t.geo)[0] : [], arcos: {}, ladoSel: null, arcoLarg: null, avisouSolta: false, modo: t && t.pivoGeo ? 'setor' : 'cantos', andando: false, trilha: [], pivoId: t && t.pivoGeo ? t.pivoGeo.pivoId : (D.pivos[0] || {}).id || null, r0: t && t.pivoGeo ? t.pivoGeo.rumo0 : 0, r1: t && t.pivoGeo ? t.pivoGeo.rumo1 : 90, fonte: t && t.geoFonte || 'cantos', voou: false, voouBom: false });
+    cant: t && t.geo ? Geo.decodifica(t.geo)[0] : [], arcos: {}, ladoSel: null, arcoLarg: null, modo: t && t.pivoGeo ? 'setor' : 'cantos', andando: false, trilha: [], pivoId: t && t.pivoGeo ? t.pivoGeo.pivoId : (D.pivos[0] || {}).id || null, r0: t && t.pivoGeo ? t.pivoGeo.rumo0 : 0, r1: t && t.pivoGeo ? t.pivoGeo.rumo1 : 90, fonte: t && t.geoFonte || 'cantos', voou: false, voouBom: false });
   const ac = arcosLe(t); if (ac && !t.pivoGeo) { TF.cant = ac.cant; TF.arcos = ac.arcos; } /* v0.6.17: os cantos e as curvas guardados */
   return '<div class="tela" data-s="tal">' + topo(t ? 'Desenho do ' + t.codigo : 'Novo talhão', '') + '<div class="passos" id="pas"></div><div id="tcorpo" style="flex:1;min-height:0;display:flex;flex-direction:column;position:relative"></div><div class="rodape" id="trod"></div><div class="sheet" id="sh"></div></div>'; };
 I.tal = n => {
@@ -3980,7 +3983,7 @@ function tPasso() {
     c.innerHTML = '<div class="form larg"><div id="rv" style="height:190px;border-radius:var(--r);overflow:hidden;border:1px solid var(--abd);position:relative;flex:none"></div><div class="kv"><span>Código</span><b>' + esc(TF.nome) + '</b><span>Cultura</span><b>' + esc(TF.cult) + (TF.variedade ? ' · ' + esc(TF.variedade) : '') + '</b>' + (TF.modo === 'setor' && pivo(TF.pivoId) ? '<span>Pivô</span><b>' + esc(pivoNome(TF.pivoId)) + '</b>' : '') +
       '<span>Hectares do documento</span><b>' + virg(h || 0, 2) + ' ha</b>' + (Math.abs(haContrato(tr) - h) > 1e-9 ? '<span>Hectares do contrato</span><b>' + virg(haContrato(tr), 2) + ' ha</b>' : '') + '<span>Hectares do desenho</span><b>' + virg(gh, 2) + ' ha</b>' + (arv && arv.util ? '<span>Hectares cultivados</span><b>' + virg(arv.ha, 2) + ' ha</b>' : '') + '<span>' + (arv && arv.util ? 'Diferença do cultivado' : 'Diferença') + '</span><b>' + (d >= 0 ? '+' : '') + virg(d * 100, 1) + '%</b><span>Lugar marcado por</span><b>' + esc((FONTE[TF.fonte] || '') + segueTxt(Edita.arcosLista(TF.modo === 'setor' ? {} : TF.arcos), TF.cant.length)) + '</b></div>' +
       (TF.modo === 'setor' && sobrepoe(TF.pivoId, TF.r0, TF.r1, TF.id).length ? '<div class="aviso D">Este setor cobre parte de: ' + esc(sobrepoe(TF.pivoId, TF.r0, TF.r1, TF.id).join(', ')) + '. Se a área mudou de safra, desative o antigo no cadastro.</div>' : '') +
-      (Math.abs(d) > .05 ? '<div class="aviso D">' + (arv && arv.util ? 'A área cultivada tem ' : 'O desenho tem ') + virg(Math.abs(d) * 100, 1) + '% ' + (d > 0 ? 'a mais' : 'a menos') + ' que o documento. Confira o contorno ou os hectares antes de salvar.</div>' : '<div class="aviso C">Os dois hectares batem (diferença até 5%).</div>') + (TF.id ? motivoHTML('t-mot', TF.motivo) : '') + '</div>';
+      (Math.abs(d) > .05 ? '<div class="aviso D">' + (arv && arv.util ? 'A área cultivada tem ' : 'O desenho tem ') + virg(Math.abs(d) * 100, 1) + '% ' + (d > 0 ? 'a mais' : 'a menos') + (Math.abs(haContrato(tr) - h) > 1e-9 ? ' que o contrato' : ' que o documento') + '. Confira o contorno ou os hectares antes de salvar.</div>' : '<div class="aviso C">Os dois hectares batem (diferença até 5%).</div>') + (TF.id ? motivoHTML('t-mot', TF.motivo) : '') + '</div>';
     S.mapa = miniMapa($('#rv'), TF.outros && TF.outros.length ? [formaTF()].concat(TF.outros) : formaTF()); const mo = $('#t-mot'); if (mo) mo.oninput = e => { TF.motivo = e.target.value; }; /* revisor I1 */
   }
   $('#trod').innerHTML = p === 0 ? '<button class="btn" data-act="back">Cancelar</button><button class="btn pr" data-act="tprox">Continuar</button>' : p === 1 ? '<button class="btn" data-act="' + (TF.id && !ehEst() ? 'back' : 'tant') + '">' + (TF.id && !ehEst() ? 'Cancelar' : 'Voltar') + '</button><button class="btn pr ' + (TF.cant.length >= minPontos() && !cruzaTF() ? '' : 'des') + '" data-act="tprox">Continuar</button>' : '<button class="btn" data-act="tant">Voltar</button><button class="btn pr" data-act="salvaTal">' + ico('check') + (TF.alvo === 'fazenda' ? 'Salvar contorno' : TF.alvo === 'estrutura' ? 'Salvar estrutura' : TF.id ? 'Salvar correção' : 'Salvar talhão') + '</button>';
@@ -4607,7 +4610,7 @@ function scPonto(q) {
 }
 function scDesfaz() { if (SC.sel < 0) { toast('Toque numa rua para escolher'); return; } const r = SC.ruas[SC.sel]; r.pts.pop(); if (!r.pts.length) { SC.ruas.splice(SC.sel, 1); SC.sel = -1; } SC.mexeu = true; scDesenha(); }
 function scApaga() { if (SC.sel < 0) { toast('Toque numa rua para escolher'); return; } const doPv = SC.ruas[SC.sel].pv; SC.ruas.splice(SC.sel, 1); SC.sel = -1; SC.mexeu = true; scDesenha(); toast(doPv ? 'Estrada do pivô apagada: sai de todas as áreas do pivô' : 'Rua apagada'); } /* v0.6.18 · revisor 7 */
-function scNova() { if (SC.sel >= 0 && SC.ruas[SC.sel].pts.length < 2) { toast('Marque pelo menos 2 pontos na rua'); return; } SC.sel = -1; const sv = $('#sc-v'); if (sv) sv.value = 't'; scDesenha(); /* revisor 7: rua nova começa só do talhão */ toast('Toque no mapa, longe das outras ruas, para começar'); }
+function scNova() { if (SC.sel >= 0 && SC.ruas[SC.sel].pts.length < 2) { toast('Marque pelo menos 2 pontos na rua'); return; } const tinha = SC.sel >= 0; SC.sel = -1; const sv = $('#sc-v'); if (sv && tinha) { sv.value = 't'; SC.escopo = 't'; } scDesenha(); /* revisor 7: rua nova começa só do talhão; v0.6.20 · Grok D8: se nenhuma rua estava escolhida, vale o que a pessoa escolheu antes de tocar em Nova rua */ toast('Toque no mapa, longe das outras ruas, para começar'); }
 /* desenha o talhão, as faixas das ruas (a escolhida em dourado), os pontos dela e o centro; atualiza os números */
 function scDesenha(primeira) {
   const m = S.mapa, t = scTal(); if (!m || !SC.g || !t) return; const an = Geo.decodifica(t.geo), pv = t.pivoGeo ? pivo(t.pivoGeo.pivoId) : null;
@@ -4644,7 +4647,7 @@ function scSalva() {
    v0.5.0 · pragas no estilo Cropwise: vários indicadores, cada um com tipo (média por planta, porcentagem ou presença),
    unidade, base (só porcentagem) e os limites de Controle e Dano, que valem para o RESULTADO da visita.
    v0.6.13 · ITEM 372 a 377: catálogo de pragas por cultura (catalogo.js); a praga tem `culturas` (vazia = todas); os limites
-   podem ficar em branco (a praga é contada, mas não pinta: C8); editar a praga; foto da praga (a do Elias). */
+   podem ficar em branco (a praga é contada, mas não pinta: C8); editar a praga; foto da praga (a do dono). */
 const OUTRA_CULT = '__outra';
 const PRG = { cult: 'Todas', busca: '', sit: 'todas' };
 const TIPOS_IND = [['media', 'Média por planta'], ['porcentagem', 'Porcentagem'], ['presenca', 'Presença']];
@@ -4989,7 +4992,7 @@ function impGrava() {
 }
 
 /* ===== telas11.js ===== */
-/* Monitoramento · telas11.js — v0.6.15 · Monitorar mais esperto (só o Ponto), respostas do Elias em 29/11, 15h21:
+/* Monitoramento · telas11.js — v0.6.15 · Monitorar mais esperto (só o Ponto), respostas do dono em 29/11, 15h21:
    - "Nada encontrado" (G06): um toque rápido grava a planta com tudo em zero e já salva o ponto;
    - "Não olhei" por praga (G02): os indicadores daquela praga ficam null na planta e saem da média (a planta não conta no divisor);
    - distância desde o último ponto (G07): no mapa da visita; abaixo de 20 m (editável) só avisa, nunca bloqueia;
@@ -5098,7 +5101,7 @@ function amosPasso(k, d) {
 }
 
 /* ===== telas12.js ===== */
-/* Monitoramento · telas12.js — v0.6.16 · editar as áreas depois de cadastradas (pedido do Elias, 29/11, 15h56 e 19h30):
+/* Monitoramento · telas12.js — v0.6.16 · editar as áreas depois de cadastradas (pedido do dono, 29/11, 15h56 e 19h30):
    - talhão: alça no meio de cada lado (arrastar cria um canto), tocar num canto para apagar, modos "Mover a área" e
      "Girar a área", aviso de lados que se cruzam (não deixa seguir);
    - pivô inteiro: centro, raio e divisas (a divisa entre dois setores muda os dois juntos), com os nomes de sempre;
@@ -5292,7 +5295,7 @@ function prendeCantoPivo(i) {
 function soltaArcosPivo() {
   const n = TF.cant.length, A = TF.arcos || {}; let soltou = false;
   Object.keys(A).forEach(s => { const i = +s, a = A[s]; if (a.tipo !== 'pivo') return; A[s] = Edita.soltaPivo(TF.cant[i], TF.cant[(i + 1) % n], a, pivo); soltou = true; });
-  if (soltou && !TF.avisouSolta) { TF.avisouSolta = true; toast('O lado deixou de seguir o pivô e agora anda junto com a área'); }
+  if (soltou) toast('O lado deixou de seguir o pivô e agora anda junto com a área'); /* v0.6.20 · Grok D2: avisa toda vez que um lado se solta (antes, só a primeira vez na edição) */
 }
 /* alças do meio no modo "Lado em curva": puxar curva o lado; tocar abre a escolha */
 function alcasCurva(m) {
@@ -5357,7 +5360,7 @@ function refazSegue(lista, id, novo, quem, agora, mot) {
 }
 
 /* ===== telas14.js ===== */
-/* Monitoramento · telas14.js — v0.6.18 · hectares do contrato e estradas no pivô (pedido do ITEM 403; respostas do Elias de 29/11, 21h38).
+/* Monitoramento · telas14.js — v0.6.18 · hectares do contrato e estradas no pivô (pedido do ITEM 403; respostas do dono de 29/11, 21h38).
    No editor do pivô inteiro:
    - "Estradas nas divisas": liga e desliga; ao ligar, 6 m (regra 13), editável; gravado no pivô (divisaM) com histórico (divisaHist, regra 16);
    - hectares do contrato de cada área: começam com os hectares do documento do talhão (cadastro do EFCwork, que NÃO é alterado,
@@ -5397,7 +5400,7 @@ function pivDivAlterna() {
 }
 /* as divisas andam até cada área cultivada bater o contrato (raio e centro fixos). A primeira divisa fica onde está. */
 function pivAjusta() {
-  const n = PF.setIds.length, aviso = t => { PF.ajTxt = t; const el = $('#pf-aj'); if (el) { el.innerHTML = t; entra(el.firstChild || el); } };
+  const n = PF.setIds.length, aviso = t => { PF.ajTxt = t; PF.ajRaio = PF.raio; const el = $('#pf-aj'); if (el) { el.innerHTML = t; entra(el.firstChild || el); } };
   if (PF.livres || n < 2) return;
   const alvo = PF.setIds.map((_, k) => pivContNum(k)); if (alvo.some(a => !(a > 0))) { aviso('<div class="aviso D">Digite os hectares do contrato de todas as áreas.</div>'); return; }
   const c = S.mapa.map.getCenter(), cen = [c.lat, c.lng], ini = PF.cortes[0], soma = alvo.reduce((s, a) => s + a, 0);
@@ -5480,7 +5483,7 @@ const Copia = (function () {
 if (typeof module !== 'undefined') module.exports = Copia;
 
 /* ===== bateria.js ===== */
-/* Monitoramento · bateria.js — regra da bateria (v0.6.4, pedido do Elias em 22/11/2026). Prefixo: Bat.
+/* Monitoramento · bateria.js — regra da bateria (v0.6.4, pedido do dono em 22/11/2026). Prefixo: Bat.
    Com 15% ou menos, o app obriga a fazer a cópia do que ainda não foi para a nuvem; com 10% ou menos, obriga de novo;
    com 5% ou menos, o app fica parado (a visita em aberto é guardada para continuar depois e só sobra "Fazer a cópia").
    No carregador a regra não vale (tirou do cabo, volta na hora). Sem nada pendente, não obriga (em 5% para do mesmo jeito).
