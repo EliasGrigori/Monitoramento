@@ -1057,6 +1057,9 @@ path.mon-area{transition:fill-opacity .25s,opacity .15s}path.mon-sc{transition:o
 .am-h{margin-top:14px;display:flex;flex-direction:column;gap:6px}.am-h>b{font-size:14px;color:var(--atx2)}
 .am-hl{display:flex;flex-direction:column;padding:6px 0;border-bottom:1px solid var(--abd)}.am-hl span{font-size:14px}.am-hl small{color:var(--atx3);font-size:12.5px}
 /* v0.6.16 · editar as áreas: alça do meio do lado, mover e girar, histórico do desenho */
+.pf-cont{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mon-dica{background:var(--ab1);border:1px solid var(--abd);border-radius:var(--rs);padding:8px 12px;font-size:14px;line-height:1.35;color:var(--atx)}.mon-dica[hidden]{display:none}
+.mon-meio.cv i{width:20px;height:20px;background:#d9b46a;border:3px solid #fff}
 .mon-meio{display:grid;place-items:center;background:none;border:0}.mon-meio i{display:block;width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid #d9b46a;opacity:.9;box-shadow:0 1px 3px rgba(0,0,0,.35);cursor:grab}
 .mon-ferr{display:grid;place-items:center;background:none;border:0}.mon-ferr b{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#d9b46a;border:2px solid #fff;color:#1c1406;box-shadow:0 1px 6px rgba(0,0,0,.4);cursor:grab}.mon-ferr svg{width:22px;height:22px}
 #dcruz{margin:0;background:color-mix(in srgb,var(--acr) 10%,var(--ab1))} /* sobre o mapa, o fundo precisa ser cheio para ler */
@@ -1104,7 +1107,7 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 
 /* ===== versao.js ===== */
 /* Monitoramento · versão do módulo (o montar.py lê esta linha e carimba o cache do sw.js). */
-const VERSAO = '0.6.16';
+const VERSAO = '0.6.18';
 
 /* ===== icones.js ===== */
 /* Monitoramento · icones.js — ícones do módulo (traço de 24 px, cor herdada) e atalhos. Os 4 estádios têm ícone próprio. Prefixo: ico/P. */
@@ -1877,9 +1880,69 @@ const Edita = (() => {
   /* o registro que entra no histórico quando o desenho muda (só texto e números: o Firestore não aceita lista dentro de lista) */
   function registro(t, por, motivo) {
     return { geo: t.geo, geoHa: t.geoHa != null ? t.geoHa : null, geoFonte: t.geoFonte || '', pivoGeo: t.pivoGeo ? { pivoId: t.pivoGeo.pivoId, rumo0: t.pivoGeo.rumo0, rumo1: t.pivoGeo.rumo1 } : null,
-      geoRuas: Array.isArray(t.geoRuas) && t.geoRuas.length ? t.geoRuas.map(r => ({ geo: r.geo, larg: r.larg })) : null, desde: t.geoEm || t.criadoEm || '', ate: new Date().toISOString(), por: por || '', motivo: (motivo || '').trim() };
+      geoRuas: Array.isArray(t.geoRuas) && t.geoRuas.length ? t.geoRuas.map(r => ({ geo: r.geo, larg: r.larg })) : null,
+      geoCantos: t.geoCantos || null, geoArcos: Array.isArray(t.geoArcos) && t.geoArcos.length ? t.geoArcos.map(a => Object.assign({}, a)) : null, /* v0.6.17 */ desde: t.geoEm || t.criadoEm || '', ate: new Date().toISOString(), por: por || '', motivo: (motivo || '').trim() };
   }
-  return { plano, centro, move, gira, meio, cruza, raio, quando, versao, registro };
+  /* ---- v0.6.17 · lado em curva ("calcinha", ITEM 400) ----
+     Um lado curvo é guardado à parte dos cantos: arcos[i] vale para o lado do canto i ao canto i+1.
+     - livre: { tipo: 'livre', f } · f = flecha ÷ comprimento do lado (com sinal: positivo para a esquerda de quem vai de A a B);
+       não muda quando a área é movida ou girada; |f| até 0,5 (meio círculo).
+     - pivô:  { tipo: 'pivo', pivoId, folga } · o lado segue o círculo do pivô, afastado pela largura da estrada (folga, em m). */
+  const FMAX = 0.5;
+  /* pontos do meio de um arco livre (sem A e B); sempre um número par de trechos, então o ponto do meio do arco entra */
+  function arcoLivre(A, B, f) {
+    const pl = plano(meio(A, B)), a = pl.xy(A), b = pl.xy(B), dx = b[0] - a[0], dy = b[1] - a[1], c = Math.hypot(dx, dy); if (!(c > 0.01) || !f) return [];
+    const ux = dx / c, uy = dy / c, nx = -uy, ny = ux, s = Math.max(-FMAX, Math.min(FMAX, f)) * c, as = Math.abs(s), r = (c * c / 4 + s * s) / (2 * as), F = Math.atan2(c / 2, r - as);
+    let n = Math.ceil((2 * F) / (1.5 * RAD)); n = Math.max(4, Math.min(120, n + (n % 2))); /* crítico 10: de 1,5 em 1,5 grau, curva lisa */ const sg = s > 0 ? 1 : -1, out = [];
+    for (let k = 1; k < n; k++) { const ph = -F + (2 * F * k) / n, x = -r * Math.sin(ph) * -1, y = sg * ((as - r) + r * Math.cos(ph)); out.push(pl.ll([x * ux + y * nx, x * uy + y * ny])); }
+    return out;
+  }
+  /* f do arco que passa por A, B e M (o ponto puxado) */
+  function fDe3(A, B, M) {
+    const pl = plano(meio(A, B)), a = pl.xy(A), b = pl.xy(B), m = pl.xy(M), dx = b[0] - a[0], dy = b[1] - a[1], c = Math.hypot(dx, dy); if (!(c > 0.01)) return 0;
+    const ux = dx / c, uy = dy / c, x = m[0] * ux + m[1] * uy, y = -m[0] * uy + m[1] * ux; if (Math.abs(y) < 1e-6) return 0; /* M no plano do lado: x ao longo, y para a esquerda */
+    const h = c / 2, k = (x * x + y * y - h * h) / (2 * y), r = Math.hypot(h, k); /* centro em (0, k) */
+    const s = y > 0 ? r + k : -(r - k); return Math.max(-FMAX, Math.min(FMAX, s / c));
+  }
+  /* pontos do meio de um lado que segue o pivô (sem A e B), em trechos de até 3 m */
+  /* quanto o lado gira em volta do centro, de A até B: pelo sentido guardado (sent = 1 horário, -1 anti-horário); sem ele, o caminho curto (revisor 10) */
+  function giroPivo(cen, A, B, sent) { const ba = Geo.rumo(cen, A), bb = Geo.rumo(cen, B); let dl = ((bb - ba + 540) % 360) - 180; if (sent && dl && Math.sign(dl) !== sent) dl += sent * 360; return { ba, dl }; }
+  function arcoPivo(A, B, cen, rho, sent) {
+    const { ba, dl } = giroPivo(cen, A, B, sent), n = Math.max(2, Math.min(240, Math.ceil(Math.abs(dl) * RAD * rho / 3))), out = []; /* crítico 2-10: trechos de até 3 m, curva lisa */
+    for (let k = 1; k < n; k++) out.push(Geo.destino(cen, ba + (dl * k) / n, rho));
+    return out;
+  }
+  /* raio do lado que segue o pivô: cantos fora do círculo somam a estrada; dentro, tiram */
+  /* fora: o talhão fica do lado de fora do círculo (guardado quando o lado passa a seguir o pivô; revisor 4); sem ele, pela média dos cantos */
+  const rhoPivo = (pv, A, B, folga, fora) => { const R = pv.raioM || pv.raio; if (fora == null) fora = (Geo.dist(pv.centro, A) + Geo.dist(pv.centro, B)) / 2 >= R; return fora ? R + folga : Math.max(1, R - folga); };
+  /* leva um canto para cima do círculo, mantendo a direção a partir do centro */
+  const prendeCirc = (p, cen, rho) => Geo.destino(cen, Geo.rumo(cen, p), rho);
+  /* o contorno completo (cantos mais os pontos das curvas); pivoDe(id) devolve o pivô */
+  function expande(cant, arcos, pivoDe) {
+    const n = cant.length; if (!arcos || n < 3) return cant.slice(); const out = [];
+    for (let i = 0; i < n; i++) {
+      const A = cant[i], B = cant[(i + 1) % n], a = arcos[i]; out.push(A); if (!a) continue;
+      if (a.tipo === 'livre') out.push(...arcoLivre(A, B, a.f));
+      else if (a.tipo === 'pivo') { const pv = pivoDe && pivoDe(a.pivoId); if (pv && pv.centro) out.push(...arcoPivo(A, B, pv.centro, rhoPivo(pv, A, B, +a.folga || 0, a.fora), a.sent)); }
+    }
+    return out;
+  }
+  /* onde fica a alça do meio de um lado (no meio da curva quando o lado é curvo) */
+  function meioLado(A, B, a, pivoDe) {
+    if (a && a.tipo === 'livre') { const q = arcoLivre(A, B, a.f); return q.length ? q[(q.length - 1) / 2] : meio(A, B); }
+    if (a && a.tipo === 'pivo') { const pv = pivoDe && pivoDe(a.pivoId); if (pv && pv.centro) { const { ba, dl } = giroPivo(pv.centro, A, B, a.sent); return Geo.destino(pv.centro, ba + dl / 2, rhoPivo(pv, A, B, +a.folga || 0, a.fora)); } }
+    return meio(A, B);
+  }
+  /* o lado que segue o pivô vira curva livre com o mesmo formato (para mover ou girar a área) */
+  function soltaPivo(A, B, a, pivoDe) { const M = meioLado(A, B, a, pivoDe); return { tipo: 'livre', f: fDe3(A, B, M) }; }
+  /* um canto novo entra na posição k (o lado k-1 se divide: perde a curva); os lados depois andam uma casa */
+  function arcosInsere(arcos, k) { const o = {}; Object.keys(arcos || {}).forEach(s => { const i = +s; if (i === k - 1) return; o[i >= k ? i + 1 : i] = arcos[s]; }); return o; }
+  /* o canto i sai: os dois lados dele perdem a curva; os lados depois voltam uma casa */
+  function arcosApaga(arcos, i, n) { const o = {}, ant = (i - 1 + n) % n; Object.keys(arcos || {}).forEach(s => { const j = +s; if (j === i || j === ant) return; o[j > i ? j - 1 : j] = arcos[s]; }); return o; }
+  /* para gravar (o Firestore não aceita lista dentro de lista): lista de { lado, ... } */
+  const arcosLista = arcos => Object.keys(arcos || {}).map(Number).sort((a, b) => a - b).map(i => Object.assign({ lado: i }, arcos[i]));
+  const arcosDe = lista => { const o = {}; (Array.isArray(lista) ? lista : []).forEach(a => { if (a && a.lado != null && (a.tipo === 'livre' || a.tipo === 'pivo')) { const x = Object.assign({}, a); delete x.lado; o[+a.lado] = x; } }); return o; };
+  return { plano, centro, move, gira, meio, cruza, raio, quando, versao, registro, arcoLivre, fDe3, giroPivo, arcoPivo, rhoPivo, prendeCirc, expande, meioLado, soltaPivo, arcosInsere, arcosApaga, arcosLista, arcosDe };
 })();
 
 /* ===== cultivo.js ===== */
@@ -1927,7 +1990,18 @@ const Cultivo = (function () {
       return { aneis, fora, m2: { desenho: d, util: aneis.reduce((s, pg) => s + m2pg(pg), 0), fora: fora.reduce((s, pg) => s + m2pg(pg), 0) } };
     } catch (e) { return null; }
   }
-  return { LARG_PADRAO, faixaRua, ruasDe, cortes, util, circulo };
+  /* v0.6.18 · ITEM 403: estradas do pivô inteiro (pv.ruas, riscadas no "Sem cultivo" de qualquer setor) e estradas nas divisas
+     (pv.divisaM: largura; 0 ou vazio = sem). A estrada da divisa é uma linha do centro até um pouco depois da borda, com a largura
+     inteira: cortada pelo setor, cada lado fica com a metade. Um setor que dá a volta inteira não tem divisa. */
+  const largOk = v => (+v > 0 ? Math.min(50, Math.max(2, +v)) : LARG_PADRAO);
+  function ruasDoPivo(pv) { return (Array.isArray(pv && pv.ruas) ? pv.ruas : []).map(r => ({ pts: r && typeof r.geo === 'string' ? (Geo.decodifica(r.geo)[0] || []) : [], larg: largOk(r && r.larg), pv: true })).filter(r => r.pts.length >= 2); }
+  function divisas(c, R, r0, r1, larg) {
+    if (!c || !(R > 0) || !(larg > 0)) return []; let a1 = r1; while (a1 <= r0) a1 += 360; if (a1 - r0 >= 359.5) return [];
+    const L0 = largOk(larg); return [r0, r1].map(r => ({ pts: [c.slice(), Geo.destino(c, r, R + L0)], larg: L0, div: true }));
+  }
+  /* tudo o que corta um setor além das ruas dele: as estradas do pivô e as das divisas */
+  function ruasSetor(pv, r0, r1) { if (!pv || !pv.centro) return []; const R = +(pv.raioM || pv.raio) || 0; return ruasDoPivo(pv).concat(+pv.divisaM > 0 ? divisas(pv.centro, R, r0, r1, +pv.divisaM) : []); }
+  return { LARG_PADRAO, faixaRua, ruasDe, cortes, util, circulo, ruasDoPivo, divisas, ruasSetor };
 })();
 
 /* ===== exporta.js ===== */
@@ -2704,7 +2778,7 @@ function areaDeTalhao(t) {
   const an = Geo.decodifica(t.geo), pg = t.pivoGeo || null, haDes = t.geoHa != null ? t.geoHa : +Geo.areaHaAneis(an).toFixed(2);
   /* v0.6.12 · ITEM 344 (b): ruas e centro do pivô saem da área. Os hectares passam a ser os cultivados (a mesma proporção sobre os
      hectares do desenho); haDesenho guarda o total do desenho, util os pedaços cultivados e semCult as partes sem cultivo. */
-  const ruas = Cultivo.ruasDe(t), pv = pg ? pivo(pg.pivoId) : null, cen = pv && +pv.centroM > 0 && pv.centro ? { c: pv.centro, r: +pv.centroM } : null;
+  const pv = pg ? pivo(pg.pivoId) : null, ruas = Cultivo.ruasDe(t).concat(pg && pv ? Cultivo.ruasSetor(pv, pg.rumo0, pg.rumo1) : []), /* v0.6.18: estradas do pivô e das divisas */ cen = pv && +pv.centroM > 0 && pv.centro ? { c: pv.centro, r: +pv.centroM } : null;
   const u = (ruas.length || cen) && an.length ? utilCache(t, ruas, cen, an) : null, ha = u && u.m2.desenho > 0 ? +(haDes * u.m2.util / u.m2.desenho).toFixed(2) : haDes;
   return { id: t.id, nome: t.codigo, tipo: pg ? 'setor' : 'talhao', pivoId: pg ? pg.pivoId : null, rumo0: pg ? pg.rumo0 : null, rumo1: pg ? pg.rumo1 : null,
     poly: an[0] || [], aneis: an, ha, haDesenho: haDes, util: u ? u.aneis : null, semCult: u && u.fora.length ? u.fora : null, ruas, hectares: t.hectares, cultura: capital(t.cultura), variedade: capital(t.variedade),
@@ -3542,7 +3616,7 @@ function tentaCaixa(id) { SAIDA.tentar(id).then(r => { toast(r.ok ? 'Visita envi
 function refFila() { refCaixa(); refSync(); const f = $('#fila'); if (f) { f.innerHTML = filaHTML(); $('#fila-t').textContent = 'Na fila para enviar · ' + DB.fila.lista().length; const t = $('.tela[data-s=sync] .top h1 small'); if (t) t.textContent = DB.online.get() ? 'Conectado' : 'Sem sinal: guardando no celular'; } }
 
 /* ---- mapa pequeno de prévia (sem interação) ---- */
-function miniMapa(el, poly, extra) { if (Array.isArray(poly[0]) && Array.isArray(poly[0][0]) && poly.length === 1) poly = poly[0]; const varios = Array.isArray(poly[0]) && Array.isArray(poly[0][0]), tudo = varios ? poly.flat() : poly; const m = Mapa.criar(el, { centro: Geo.centro(tudo), zoom: 16 }); m.map.dragging.disable(); m.map.touchZoom.disable(); m.map.doubleClickZoom.disable(); m.map.scrollWheelZoom.disable(); m.map.boxZoom.disable(); m.map.keyboard.disable(); L.polygon(poly, { color: '#fff', weight: 2.2, fillColor: '#d9b46a', fillOpacity: .5 }).addTo(m.grupo); if (extra) extra(m); m.map.fitBounds(L.latLngBounds(tudo), { padding: [20, 20], animate: false }); return m; }
+function miniMapa(el, poly, extra) { if (Array.isArray(poly[0]) && Array.isArray(poly[0][0]) && poly.length === 1) poly = poly[0]; const varios = Array.isArray(poly[0]) && Array.isArray(poly[0][0]), tudo = varios ? poly.flat() : poly; const m = Mapa.criar(el, { centro: Geo.centro(tudo), zoom: 16 }); m.map.dragging.disable(); m.map.touchZoom.disable(); m.map.doubleClickZoom.disable(); m.map.scrollWheelZoom.disable(); m.map.boxZoom.disable(); m.map.keyboard.disable(); L.polygon(poly, { color: '#fff', weight: 2.2, fillColor: '#d9b46a', fillOpacity: .5, smoothFactor: .5 }).addTo(m.grupo); if (extra) extra(m); m.map.fitBounds(L.latLngBounds(tudo), { padding: [20, 20], animate: false }); return m; }
 /* como no EFClaudian: o código não pode repetir nem com talhão desativado */
 const nomeUsado = (n, exceto) => D.talhoes.some(t => t.id !== exceto && String(t.codigo || '').toUpperCase() === n.toUpperCase()) || D.pivos.some(p => p.nome.toUpperCase() === n.toUpperCase());
 /* o EFClaudian tira a fazenda do começo do código: letras e 2 números (TD13, TD07) */
@@ -3551,7 +3625,11 @@ const codigoNoPadrao = n => /^[A-Z]+\s*\d{2}/.test(String(n || '').toUpperCase()
 /* ---- C2 · Talhões: lista e detalhe ----
    O talhão é o cadastro oficial (sv2_talhoes no EFCwork). Aqui ele ganha o lugar real no mapa (desenho codificado) e mostra os
    dois hectares: o do documento (digitado) e o do desenho, com aviso quando passam de 5% de diferença (ITEM 204). */
-const difHa = t => (t.geoHa && +t.hectares ? (t.geoHa - t.hectares) / t.hectares : 0);
+/* v0.6.18 · ITEM 403: com partes sem cultivo, a diferença é do cultivado contra o contrato (os hectares do documento são os plantados) */
+const haParaDif = t => { if (!t.geo) return t.geoHa; const ar = areaDeTalhao(t); return ar && ar.util ? ar.ha : t.geoHa; };
+/* v0.6.18 · revisor 2: no pivô, o contrato digitado no editor do pivô (contratoHa) vale no lugar dos hectares do documento */
+const haContrato = t => { const pv = t && t.pivoGeo ? pivo(t.pivoGeo.pivoId) : null, c = pv && pv.contratoHa && t.id ? +pv.contratoHa[t.id] : 0; return c > 0 ? c : +t.hectares || 0; };
+const difHa = t => { const h = haContrato(t); return t.geoHa && h ? (haParaDif(t) - h) / h : 0; };
 const FONTE = { gpsp: 'GPS, onde você estava', cantos: 'cantos marcados no mapa', gps: 'caminhando a borda com o GPS', pivo: 'setor de pivô', arquivo: 'arquivo importado' };
 const cmpCod = (a, b) => String(a.codigo || '').localeCompare(String(b.codigo || ''), 'pt-BR', { numeric: true });
 const pivoNome = id => (pivo(id) || {}).nome || '';
@@ -3601,16 +3679,17 @@ function talEscolhe(id, doMapa) {
 /* dados mudaram: refaz a lista e o mapa, sem perder o foco do teclado (revisor 2) */
 function refTals() { const tl = $('#tl'); if (!tl) return; const foco = document.activeElement && tl.contains(document.activeElement); tl.innerHTML = talsLista(); desenhaTals(); if (foco) { const r = tl.querySelector('.row.sel'); if (r) r.focus({ preventScroll: true }); } }
 /* v0.6.12 · resumo das partes sem cultivo de uma área: "2 ruas, centro" */
-const scResumo = a => { const n = (a.ruas || []).length, pv = a.pivoId ? pivo(a.pivoId) : null, c = pv && +pv.centroM > 0; return [n ? (n === 1 ? '1 rua' : n + ' ruas') : '', c ? 'centro' : ''].filter(Boolean).join(', '); };
+const scResumo = a => { const rs = a.ruas || [], n = rs.filter(r => !r.div && !r.pv).length, np = rs.filter(r => r.pv).length, nd = rs.some(r => r.div), pv = a.pivoId ? pivo(a.pivoId) : null, c = pv && +pv.centroM > 0;
+  return [n ? (n === 1 ? '1 rua' : n + ' ruas') : '', np ? (np === 1 ? '1 estrada do pivô' : np + ' estradas do pivô') : '', nd ? 'divisas' : '', c ? 'centro' : ''].filter(Boolean).join(', '); }; /* v0.6.18: separa as ruas do talhão, as do pivô e as divisas */
 T.talDet = p => { const t = D.talhoes.find(x => x.id === p.id); if (!t) return '<div class="tela" data-s="talDet">' + topo('Talhão', '') + '<div class="form larg"><div class="aviso D">Este talhão não existe mais (pode ter sido apagado em outro aparelho).</div></div></div>'; const d = difHa(t), kv = (k, v) => '<span>' + k + '</span><b>' + v + '</b>', ar = t.geo ? areaDeTalhao(t) : null; /* v0.6.12 */
   return '<div class="tela" data-s="talDet">' + topo(t.codigo || '', capital(t.cultura)) + '<div class="form larg">' +
     (t.geo ? '<div id="tdm" style="height:200px;border-radius:var(--r);overflow:hidden;border:1px solid var(--abd);position:relative;flex:none"></div>' : '<div class="aviso D">Este talhão ainda não tem o lugar marcado no mapa. Sem isso, o app não sabe quando a pessoa entra ou sai dele.</div>') +
     '<div class="kv">' + kv('Código', esc(t.codigo)) + kv('Cultura', esc(capital(t.cultura)) + (t.variedade ? ' · ' + esc(capital(t.variedade)) : '')) + (t.pivo ? kv('Pivô', esc(t.pivo)) : '') +
-    kv('Hectares do documento', virg(t.hectares || 0, 2) + ' ha') + (t.geo ? kv('Hectares do desenho', virg(t.geoHa, 2) + ' ha') + (ar && ar.util ? kv('Hectares cultivados', virg(ar.ha, 2) + ' ha') : '') + kv('Diferença', (d >= 0 ? '+' : '') + virg(d * 100, 1) + '%') + kv('Lugar marcado por', esc(FONTE[t.geoFonte] || '—')) : '') +
+    kv('Hectares do documento', virg(t.hectares || 0, 2) + ' ha') + (Math.abs(haContrato(t) - (+t.hectares || 0)) > 1e-9 ? kv('Hectares do contrato', virg(haContrato(t), 2) + ' ha') : '') + /* v0.6.18 */ (t.geo ? kv('Hectares do desenho', virg(t.geoHa, 2) + ' ha') + (ar && ar.util ? kv('Hectares cultivados', virg(ar.ha, 2) + ' ha') : '') + kv(ar && ar.util ? 'Diferença do cultivado' : 'Diferença', (d >= 0 ? '+' : '') + virg(d * 100, 1) + '%') + kv('Lugar marcado por', esc((FONTE[t.geoFonte] || '—') + segueTxt(t.geoArcos, t.geoCantos ? Geo.decodifica(t.geoCantos)[0].length : 0))) : '') +
     (t.inicio ? kv('Desde', fmtD(t.inicio) + '/' + t.inicio.slice(0, 4)) : '') + '</div>' +
     (t.geo ? '<button class="btn" data-act="talSem" data-v="' + esc(t.id) + '" style="width:100%">' + ico('retang') + (ar && ar.util ? 'Partes sem cultivo (' + scResumo(ar) + ')' : 'Ruas' + (t.pivoGeo ? ' e centro do pivô' : '') + ' sem cultivo') + '</button>' : '') +
     (t.geo && t.pivoGeo && pivo(t.pivoGeo.pivoId) ? '<button class="btn" data-act="pivEdita" data-v="' + esc(t.pivoGeo.pivoId) + '" style="width:100%">' + ico('pivo') + 'Editar o ' + esc(pivo(t.pivoGeo.pivoId).nome) + ' inteiro</button>' : '') + /* v0.6.16 */
-    (t.geo && Math.abs(d) > .05 ? '<div class="aviso D">O desenho tem ' + virg(Math.abs(d) * 100, 0) + '% ' + (d > 0 ? 'a mais' : 'a menos') + ' que o documento. Confira o contorno ou os hectares.</div>' : '') + histDesenhoHTML(t) + /* crítico 16: o aviso fica perto dos hectares */
+    (t.geo && Math.abs(d) > .05 ? '<div class="aviso D">' + (ar && ar.util ? 'A área cultivada tem ' : 'O desenho tem ') + virg(Math.abs(d) * 100, 1) + '% ' + (d > 0 ? 'a mais' : 'a menos') + ' que o documento. Confira o contorno ou os hectares.</div>' : '') + histDesenhoHTML(t) + /* crítico 16: o aviso fica perto dos hectares */
     '</div><div class="rodape">' + (t.geo ? '<button class="btn" data-act="talBaixa" data-v="' + esc(t.id) + '">' + ico('baixar') + 'Baixar</button>' : '') + '<button class="btn pr" data-act="talMarca" data-v="' + esc(t.id) + '">' + ico('retang') + (t.geo ? (t.pivoGeo ? 'Editar só o ' + esc(t.codigo) : 'Editar o desenho') : 'Marcar o lugar no mapa') + '</button></div></div>'; /* crítico 2, A3: o mesmo rodapé do editor, meio a meio */ }; /* revisor 7: cabe ao lado de "Baixar" num celular de 360 px */
 I.talDet = (n, p) => { const t = D.talhoes.find(x => x.id === p.id), el = n && n.querySelector('#tdm'); if (t && t.geo && el && n.isConnected && !el._leaflet_id) { const ar = areaDeTalhao(t); S.mapa = miniMapa(el, Geo.decodifica(t.geo), m => (ar.semCult || []).forEach(q => L.polygon(q, { color: '#fff', weight: 1, dashArray: '3 4', fillColor: '#2b2a25', fillOpacity: .62, interactive: false }).addTo(m.grupo))); } }; /* v0.6.12: as partes sem cultivo por cima */ /* M60-01: todos os pedaços */
 
@@ -3626,27 +3705,31 @@ const letra = k => String.fromCharCode(65 + k);
 const partesPF = (cen, passo = PASSO_ARCO) => { const c = PF.cortes.slice().sort((a, b) => a - b); return c.map((r0, k) => { const r1 = k + 1 < c.length ? c[k + 1] : c[0] + 360, poly = Geo.setor(cen, PF.raio || 1, r0, c.length === 1 ? r0 + 360 : r1, passo); return { rumo0: r0, rumo1: c.length === 1 ? r0 + 360 : r1, poly, ha: Geo.areaHa(poly) }; }); };
 const alca = (k, cls) => L.divIcon({ className: 'mon-alca' + (cls ? ' ' + cls : ''), html: '<i></i>', iconSize: [44, 44], iconAnchor: [22, 22] });
 function prevPiv() {
-  const m = S.mapa, c = m.map.getCenter(), cen = [c.lat, c.lng]; m.limpar(); const partes = PF.id ? partesEd(cen) : partesPF(cen), nm = PF.nome || 'RU', rot = k => (PF.cods ? PF.cods[k] : nm + letra(k));
+  const m = S.mapa, c = m.map.getCenter(), cen = [c.lat, c.lng]; PF.cen = cen; m.limpar(); const partes = PF.id ? partesEd(cen) : partesPF(cen), nm = PF.nome || 'RU', rot = k => (PF.cods ? PF.cods[k] : nm + letra(k));
   if (PF.id && (Geo.dist(cen, PF.centro0) > 0.5 || PF.raio !== PF.raio0)) PF.mexeu = true; /* v0.6.16: mexeu no centro ou no raio */
-  partes.forEach((s, k) => { L.polygon(s.poly, { color: '#fff', weight: 2, fillColor: '#d9b46a', fillOpacity: .45, interactive: false }).addTo(m.grupo); const mid = Geo.destino(cen, (s.rumo0 + s.rumo1) / 2, PF.raio * (partes.length > 2 ? .6 : .45)); L.marker(mid, { interactive: false, icon: L.divIcon({ className: 'mon-rot', html: '<b>' + esc(rot(k)) + '</b>', iconSize: [90, 20], iconAnchor: [45, 10] }) }).addTo(m.grupo); });
+  partes.forEach((s, k) => { L.polygon(s.poly, { color: '#fff', weight: 2, fillColor: '#d9b46a', fillOpacity: .45, interactive: false }).addTo(m.grupo); }); pivSemCultDesenha(m, cen, partes); /* v0.6.18 */
+  partes.forEach((s, k) => { const mid = Geo.destino(cen, (s.rumo0 + s.rumo1) / 2, PF.raio * (partes.length > 2 ? .6 : .45)); L.marker(mid, { interactive: false, icon: L.divIcon({ className: 'mon-rot', html: '<b>' + esc(rot(k)) + '</b>', iconSize: [90, 20], iconAnchor: [45, 10] }) }).addTo(m.grupo); });
   if (PF.n > 1 && !PF.livres) PF.cortes.forEach((r, k) => { const mk = L.marker(Geo.destino(cen, r, PF.raio), { icon: alca(k), draggable: true, keyboard: false, autoPan: false }).addTo(m.grupo);
     mk.on('drag', () => { const q = mk.getLatLng(), g = Math.round(Geo.rumo(cen, [q.lat, q.lng])); PF.cortes[k] = PF.id ? pivPrende(k, g) : g; PF.mexeu = true; mk.setLatLng(Geo.destino(cen, PF.cortes[k], PF.raio)); desenhaPartesPiv(cen); });
     mk.on('dragend', () => prevPiv()); });
   desenhaKvPiv(partes);
 }
 /* durante o arraste só redesenha os setores (as alças continuam vivas) */
-function desenhaPartesPiv(cen) { const m = S.mapa, pp = () => (PF.id ? partesEd(cen) : partesPF(cen)); m.grupo.eachLayer(l => { if (l instanceof L.Polygon) m.grupo.removeLayer(l); }); pp().forEach(s => L.polygon(s.poly, { color: '#fff', weight: 2, fillColor: '#d9b46a', fillOpacity: .45, interactive: false }).addTo(m.grupo)); desenhaKvPiv(pp()); }
+function desenhaPartesPiv(cen) { PF.arrasto = true; setTimeout(() => { PF.arrasto = false; }, 0); const m = S.mapa, pp = () => (PF.id ? partesEd(cen) : partesPF(cen)); m.grupo.eachLayer(l => { if (l instanceof L.Polygon) m.grupo.removeLayer(l); }); pp().forEach(s => L.polygon(s.poly, { color: '#fff', weight: 2, fillColor: '#d9b46a', fillOpacity: .45, interactive: false }).addTo(m.grupo)); desenhaKvPiv(pp()); }
 function desenhaKvPiv(partes) {
   const nm = PF.nome || 'RU', ha = Geo.areaPivoHa(PF.raio); if ($('#pf-c')) $('#pf-c').textContent = PF.n;
-  $('#pf-kv').innerHTML = '<span>Área total</span><b>' + virg(ha) + ' ha</b>' + partes.map((s, k) => '<span>' + esc(PF.cods ? PF.cods[k] : nm + letra(k)) + '</span><b>' + virg(s.ha) + ' ha · ' + Math.round(s.rumo1 - s.rumo0) + '°</b>').join('');
+  $('#pf-kv').innerHTML = '<span>Área total</span><b>' + virg(ha) + ' ha</b>' + partes.map((s, k) => '<span>' + esc(PF.cods ? PF.cods[k] : nm + letra(k)) + '</span><b>' + (PF.id && !PF.arrasto ? (q => virg(q, 2) + ' ha' + (Math.abs(q - s.ha) > 0.005 ? ' cultivados' : ''))(haCultParte(PF.cen || [0, 0], s.rumo0, s.rumo1, k)) : virg(s.ha) + ' ha') + ' · ' + Math.round(s.rumo1 - s.rumo0) + '°</b>').join(''); /* v0.6.18: o que é cultivado, para comparar com o contrato */
   const usado = !PF.id && PF.nome && (nomeUsado(PF.nome) || partes.some((_, k) => nomeUsado(PF.nome + letra(k)))), fino = PF.n > 1 && partes.some(s => s.rumo1 - s.rumo0 < 5 || s.rumo1 - s.rumo0 > 355), raioRuim = !(PF.raio >= 20 && PF.raio <= 1000);
   $('#pf-av').innerHTML = usado ? '<div class="aviso D">Já existe um pivô ou talhão com o nome ' + esc(PF.nome) + '.</div>' : fino ? '<div class="aviso D">Duas divisões estão juntas demais: cada área precisa de pelo menos 5°.</div>' : raioRuim && PF.nome ? '<div class="aviso D">Raio entre 20 e 1.000 metros.</div>' : !PF.id && PF.nome && !codigoNoPadrao(PF.nome + 'A') ? '<div class="aviso D">As áreas vão se chamar ' + esc(PF.nome) + 'A, ' + esc(PF.nome) + 'B...: sem letras e 2 números (ex.: TD14) o EFCwork não acha a fazenda.</div>' : '';
-  $('#pf-sv').classList.toggle('des', !PF.nome || usado || fino || raioRuim || (!!PF.id && !PF.mexeu)); /* revisor D12: sem mudança, nada a salvar */
+  if (PF.divRuim && !usado && !fino && !raioRuim) $('#pf-av').innerHTML = '<div class="aviso D">A largura da estrada nas divisas precisa de 2 a 50 metros.</div>'; /* v0.6.18 · revisor 3 */
+  const aj = $('#pf-aj'); if (aj && !PF.ajTxt) aj.innerHTML = ''; /* revisor 9 */
+  $('#pf-sv').classList.toggle('des', !PF.nome || usado || fino || raioRuim || !!PF.divRuim || (!!PF.id && !PF.mexeu)); /* revisor D12: sem mudança, nada a salvar */
 }
 I.piv = n => {
   S.mapa = Mapa.criar($('#pvmap'), { centro: (PF.id ? PF.centro0 : D.cfg.centro) || [-5.2731, -38.1547], zoom: 16 }); const ma = S.mapa.map; ma.on('moveend zoomend', prevPiv);
   if (PF.id) { ma.fitBounds(L.latLngBounds(Geo.fatia(PF.centro0, PF.raio * 1.15, 0, 360)), { animate: false, padding: [26, 26] }); /* crítico 11: alças longe da borda */ ma.setView(PF.centro0, ma.getZoom(), { animate: false }); pivGuarda(); } /* v0.6.16: o centro fica na mira */
   else if (D.areas.length) { ma.fitBounds(L.latLngBounds(todosPoly()), { animate: false }); ma.setZoom(Math.min(ma.getZoom(), 16), { animate: false }); } prevPiv();
+  if (PF.id) pivExtrasLiga(); /* v0.6.18 */
   if (!PF.id) $('#pf-n').oninput = e => { PF.nome = e.target.value.trim().toUpperCase(); prevPiv(); }; $('#pf-r').oninput = e => { PF.raio = +e.target.value || 0; prevPiv(); };
 };
 function mudaNPiv(d) { PF.n = Math.max(1, Math.min(4, PF.n + d)); PF.cortes = cortesIguais(PF.n).map(r => (r + (PF.cortes[0] || 0)) % 360); prevPiv(); }
@@ -3666,14 +3749,15 @@ function salvarPivo() {
    Modos do passo 2: marcar cantos, caminhar a borda com o GPS, setor de um pivô (alças na borda) e importar arquivo (KML do
    Google Earth ou GeoJSON). Sem forma padrão: o lugar real de cada talhão (ITEM 186). */
 const TF = { passo: 0, id: null, nome: '', cult: 'Acerola', variedade: '', ha: '', ps: '', pf: '', pr: '', cant: [], modo: 'cantos', andando: false, trilha: [], gps: null, pivoId: null, r0: 0, r1: 90, fonte: 'cantos' };
-const areaTF = () => Geo.areaHa(TF.cant);
+const areaTF = () => (TF.alvo === 'talhao' ? formaGravar().ha : TF.cant.length > 2 ? Geo.areaHa(TF.cant) : 0); /* v0.6.17 · ITEM 406, revisor 8 e crítico 2-1: o mapa mostra a mesma conta do que é gravado (com os outros pedaços) */ /* v0.6.17 · ITEM 406: a mesma conta do que é gravado */
 /* "4,5" e "4.5" são 4,5 ha; "1.234,5" é 1234,5 (ponto só é milhar quando há vírgula, como no EFClaudian) */
 const numBR = v => { v = String(v == null ? '' : v).trim(); if (v.indexOf(',') >= 0) v = v.replace(/\./g, '').replace(',', '.'); return v === '' ? NaN : +v; };
 T.tal = p => { if (p && (p.alvo === 'fazenda' || p.alvo === 'estrutura')) { const tit = fazAbreTF(p); return '<div class="tela" data-s="tal">' + topo(tit, '') + '<div class="passos" id="pas"></div><div id="tcorpo" style="flex:1;min-height:0;display:flex;flex-direction:column;position:relative"></div><div class="rodape" id="trod"></div><div class="sheet" id="sh"></div></div>'; } /* v0.6.7: o mesmo editor para a fazenda e as estruturas */
   const t = p && p.id ? D.talhoes.find(x => x.id === p.id) : null;
   Object.assign(TF, { alvo: 'talhao', eid: null, avisouCod: false, passo: t ? 1 : 0, id: t ? t.id : null, nome: t ? t.codigo : '', cult: t ? capital(t.cultura) || 'Acerola' : 'Acerola', variedade: t ? capital(t.variedade) : '', ha: t ? String(t.hectares || '').replace('.', ',') : '', ps: t ? t.ptsSolo || '' : '', pf: t ? t.ptsFolha || '' : '', pr: t ? t.ptsFruta || '' : '',
     motivo: '', avisou80: false, pilha: [], extrasMexeu: false, outros: t && t.geo ? Geo.decodifica(t.geo).slice(1) : [], ruas: t ? Cultivo.ruasDe(t).filter(r => r.pts.length > 1) : [], /* v0.6.16: revisor I1, I4 e I5 */
-    cant: t && t.geo ? Geo.decodifica(t.geo)[0] : [], modo: t && t.pivoGeo ? 'setor' : 'cantos', andando: false, trilha: [], pivoId: t && t.pivoGeo ? t.pivoGeo.pivoId : (D.pivos[0] || {}).id || null, r0: t && t.pivoGeo ? t.pivoGeo.rumo0 : 0, r1: t && t.pivoGeo ? t.pivoGeo.rumo1 : 90, fonte: t && t.geoFonte || 'cantos', voou: false, voouBom: false });
+    cant: t && t.geo ? Geo.decodifica(t.geo)[0] : [], arcos: {}, ladoSel: null, arcoLarg: null, avisouSolta: false, modo: t && t.pivoGeo ? 'setor' : 'cantos', andando: false, trilha: [], pivoId: t && t.pivoGeo ? t.pivoGeo.pivoId : (D.pivos[0] || {}).id || null, r0: t && t.pivoGeo ? t.pivoGeo.rumo0 : 0, r1: t && t.pivoGeo ? t.pivoGeo.rumo1 : 90, fonte: t && t.geoFonte || 'cantos', voou: false, voouBom: false });
+  const ac = arcosLe(t); if (ac && !t.pivoGeo) { TF.cant = ac.cant; TF.arcos = ac.arcos; } /* v0.6.17: os cantos e as curvas guardados */
   return '<div class="tela" data-s="tal">' + topo(t ? 'Desenho do ' + t.codigo : 'Novo talhão', '') + '<div class="passos" id="pas"></div><div id="tcorpo" style="flex:1;min-height:0;display:flex;flex-direction:column;position:relative"></div><div class="rodape" id="trod"></div><div class="sheet" id="sh"></div></div>'; };
 I.tal = n => {
   S.stack[S.stack.length - 1].guard = () => { if (ehEst() ? (TF.mexeu || (!TF.eid && (TF.cant.length || (TF.alvo === 'estrutura' && (($('#t-n') && $('#t-n').value.trim()) || TF.nome))))) : (!TF.id && (TF.nome || TF.cant.length) || TF.id && TF.mexeu)) { sheet('sh', '<div class="grip"></div><div class="sh-h"><h2>Descartar o que você preencheu?</h2></div><div class="sh-b"><div style="color:var(--atx2)">' + (ehEst() ? (TF.eid ? 'O novo lugar ainda não foi salvo.' : 'A estrutura ainda não foi salva.') : TF.id ? 'O novo lugar ainda não foi salvo.' : 'O talhão ainda não foi salvo.') + '</div></div><div class="sh-f"><div class="lin"><button class="btn" data-act="fecha">Continuar editando</button><button class="btn cr" data-act="descarta">Descartar</button></div></div>'); return true; } return false; };
@@ -3681,6 +3765,7 @@ I.tal = n => {
   TF.mexeu = false; tPasso();
 };
 function tPasso() {
+  { const tt = $('#toast'); if (tt && tt.classList.contains('on')) { clearTimeout(toastT); tt.classList.remove('on'); } } /* crítico 2-4: o aviso do editor não vai para o Revisar */
   const p = TF.passo, c = $('#tcorpo'); $('#pas').innerHTML = ['Dados', 'Lugar no mapa', 'Revisar'].map((t, i) => '<div class="' + (i === p ? 'on' : i < p ? 'ok' : '') + '"><i></i>' + (i + 1) + '. ' + t + '</div>').join('');
   euDesliga(); if (S.mapa) { try { S.mapa.destroy(); } catch (e) {} S.mapa = null; } if (TF.mini) { try { TF.mini.remove(); } catch (e) {} TF.mini = null; }
   if (p === 0 && ehEst()) c.innerHTML = fazDadosHTML();
@@ -3688,19 +3773,20 @@ function tPasso() {
     '<label class="fld"><span>Variedade (opcional)</span><input class="inp" id="t-v" value="' + esc(TF.variedade) + '"></label><label class="fld"><span>Hectares do documento</span><input class="inp" id="t-h" inputmode="decimal" value="' + esc(TF.ha) + '" placeholder="Ex.: 4,5"></label>' +
     '<div class="fld"><span>Pontos de coleta por hectare (opcional)</span><div class="lin"><label class="fld" style="flex:1"><span>Solo</span><input class="inp" id="t-ps" inputmode="numeric" value="' + esc(TF.ps) + '"></label><label class="fld" style="flex:1"><span>Folha</span><input class="inp" id="t-pf" inputmode="numeric" value="' + esc(TF.pf) + '"></label><label class="fld" style="flex:1"><span>Fruto</span><input class="inp" id="t-pr" inputmode="numeric" value="' + esc(TF.pr) + '"></label></div></div></div>'; }
   else if (p === 1) {
-    c.innerHTML = '<div class="mapa" id="dm" style="touch-action:none"><div class="mapael" id="dmm"></div><div class="mira" id="mira"><i></i></div><div class="loupe" id="lp"></div><div class="sobre" style="left:8px;top:8px;width:190px" id="mdd">' + ddHTML('modo', '', soPonto() ? [['cantos', 'Marcar o ponto']] : [['cantos', 'Marcar cantos'], ['andar', 'Caminhar a borda']].concat(ehEst() ? [] : [['setor', 'Setor de pivô']]).concat([['arquivo', 'Importar arquivo'], ['mover', 'Mover a área'], ['girar', 'Girar a área']]), TF.modo) + '</div>' +
+    c.innerHTML = '<div class="mapa" id="dm" style="touch-action:none"><div class="mapael" id="dmm"></div><div class="mira" id="mira"><i></i></div><div class="loupe" id="lp"></div><div class="sobre" style="left:8px;top:8px;width:190px" id="mdd">' + ddHTML('modo', '', soPonto() ? [['cantos', 'Marcar o ponto']] : [['cantos', 'Marcar cantos'], ['andar', 'Caminhar a borda']].concat(ehEst() ? [] : [['setor', 'Setor de pivô']]).concat((TF.alvo === 'talhao' ? [['curva', 'Lado em curva']] : []).concat([['arquivo', 'Importar arquivo'], ['mover', 'Mover a área'], ['girar', 'Girar a área']])), TF.modo) + '</div>' +
       '<div class="sobre" id="msetor" style="left:206px;right:8px;top:8px"></div><div class="sobre mon-ctl" id="deu" style="top:64px"><button class="ib" data-act="euVai" aria-label="Onde estou">' + ico('gps') + '</button></div>' +
-      '<div class="sobre" style="left:8px;right:64px;top:62px"><div class="aviso D" id="dcruz" hidden>Dois lados do desenho se cruzam. Arraste os cantos até as linhas não se cruzarem.</div></div><div class="sobre" style="left:8px;right:8px;bottom:8px;display:flex;flex-direction:column;gap:8px"><div class="faixa" style="background:var(--ab1);border:1px solid var(--abd);border-radius:var(--rs);padding:8px 12px;justify-content:space-between;align-items:center;overflow:visible"><div class="cnt"><span>Cantos <b id="dc">0</b></span><span>Área <b id="da">0,0 ha</b></span></div><button class="btn" data-act="desfaz" id="bdesfaz" style="min-height:44px">' + ico('desfaz') + 'Desfazer</button></div><div class="lin"><button class="btn" id="bcanteu" data-act="cantoEu">' + ico('gps') + 'Canto onde estou</button><button class="btn pr" id="bmarca" data-act="marcaC"></button></div></div>' +
+      '<div class="sobre" style="left:8px;right:64px;top:62px;display:flex;flex-direction:column;gap:6px"><div class="aviso D" id="dcruz" hidden>Dois lados do desenho se cruzam. Arraste os cantos até as linhas não se cruzarem.</div></div><div class="sobre" style="left:8px;right:8px;bottom:8px;display:flex;flex-direction:column;gap:8px"><div class="mon-dica" id="dcurva" hidden>Puxe a bolinha do meio de um lado para curvar. Toque nela para seguir a borda de um pivô.</div><div class="faixa" style="background:var(--ab1);border:1px solid var(--abd);border-radius:var(--rs);padding:8px 12px;justify-content:space-between;align-items:center;overflow:visible"><div class="cnt"><span>Cantos <b id="dc">0</b></span><span>Área <b id="da">0,0 ha</b></span></div><button class="btn" data-act="desfaz" id="bdesfaz" style="min-height:44px">' + ico('desfaz') + 'Desfazer</button></div><div class="lin"><button class="btn" id="bcanteu" data-act="cantoEu">' + ico('gps') + 'Canto onde estou</button><button class="btn pr" id="bmarca" data-act="marcaC"></button></div></div>' +
       '<input type="file" id="tarq" accept=".kml,.geojson,.json,application/vnd.google-earth.kml+xml,application/geo+json" hidden></div>';
     iniciaDesenho();
   } else if (ehEst()) { c.innerHTML = fazRevisarHTML(); fazRevisarMapa(); }
   else {
-    const gh = areaTF(), h = numBR(TF.ha), d = h > 0 ? (gh - h) / h : 0;
+    const FG = formaGravar(), gh = FG.ha, h = numBR(TF.ha), t0 = TF.id ? D.talhoes.find(x => x.id === TF.id) : null, pvr = TF.modo === 'setor' ? pivo(TF.pivoId) : null;
+    const tr = Object.assign({}, t0 || {}, TF.extrasMexeu && TF.ruas && TF.ruas.length ? { geoRuas: TF.ruas.map(r => ({ geo: Geo.codifica(r.pts), larg: r.larg })) } : {}, { geo: Geo.codifica(FG.outR.length ? [FG.poly].concat(FG.outR) : FG.poly), geoHa: gh, hectares: h, pivoGeo: pvr ? { pivoId: pvr.id, rumo0: Math.round(TF.r0 * 10) / 10, rumo1: Math.round(TF.r1 * 10) / 10 } : null }), arv = areaDeTalhao(tr), d = difHa(tr); /* v0.6.17 · ITEM 406 e v0.6.18: o mesmo número que o detalhe vai mostrar, com as partes sem cultivo */
     c.innerHTML = '<div class="form larg"><div id="rv" style="height:190px;border-radius:var(--r);overflow:hidden;border:1px solid var(--abd);position:relative;flex:none"></div><div class="kv"><span>Código</span><b>' + esc(TF.nome) + '</b><span>Cultura</span><b>' + esc(TF.cult) + (TF.variedade ? ' · ' + esc(TF.variedade) : '') + '</b>' + (TF.modo === 'setor' && pivo(TF.pivoId) ? '<span>Pivô</span><b>' + esc(pivoNome(TF.pivoId)) + '</b>' : '') +
-      '<span>Hectares do documento</span><b>' + virg(h || 0, 2) + ' ha</b><span>Hectares do desenho</span><b>' + virg(gh, 2) + ' ha</b><span>Diferença</span><b>' + (d >= 0 ? '+' : '') + virg(d * 100, 1) + '%</b><span>Lugar marcado por</span><b>' + esc(FONTE[TF.fonte] || '') + '</b></div>' +
+      '<span>Hectares do documento</span><b>' + virg(h || 0, 2) + ' ha</b>' + (Math.abs(haContrato(tr) - h) > 1e-9 ? '<span>Hectares do contrato</span><b>' + virg(haContrato(tr), 2) + ' ha</b>' : '') + '<span>Hectares do desenho</span><b>' + virg(gh, 2) + ' ha</b>' + (arv && arv.util ? '<span>Hectares cultivados</span><b>' + virg(arv.ha, 2) + ' ha</b>' : '') + '<span>' + (arv && arv.util ? 'Diferença do cultivado' : 'Diferença') + '</span><b>' + (d >= 0 ? '+' : '') + virg(d * 100, 1) + '%</b><span>Lugar marcado por</span><b>' + esc((FONTE[TF.fonte] || '') + segueTxt(Edita.arcosLista(TF.modo === 'setor' ? {} : TF.arcos), TF.cant.length)) + '</b></div>' +
       (TF.modo === 'setor' && sobrepoe(TF.pivoId, TF.r0, TF.r1, TF.id).length ? '<div class="aviso D">Este setor cobre parte de: ' + esc(sobrepoe(TF.pivoId, TF.r0, TF.r1, TF.id).join(', ')) + '. Se a área mudou de safra, desative o antigo no cadastro.</div>' : '') +
-      (Math.abs(d) > .05 ? '<div class="aviso D">O desenho tem ' + virg(Math.abs(d) * 100, 0) + '% ' + (d > 0 ? 'a mais' : 'a menos') + ' que o documento. Confira o contorno ou os hectares antes de salvar.</div>' : '<div class="aviso C">Os dois hectares batem (diferença até 5%).</div>') + (TF.id ? motivoHTML('t-mot', TF.motivo) : '') + '</div>';
-    S.mapa = miniMapa($('#rv'), TF.outros && TF.outros.length ? [TF.cant].concat(TF.outros) : TF.cant); const mo = $('#t-mot'); if (mo) mo.oninput = e => { TF.motivo = e.target.value; }; /* revisor I1 */
+      (Math.abs(d) > .05 ? '<div class="aviso D">' + (arv && arv.util ? 'A área cultivada tem ' : 'O desenho tem ') + virg(Math.abs(d) * 100, 1) + '% ' + (d > 0 ? 'a mais' : 'a menos') + ' que o documento. Confira o contorno ou os hectares antes de salvar.</div>' : '<div class="aviso C">Os dois hectares batem (diferença até 5%).</div>') + (TF.id ? motivoHTML('t-mot', TF.motivo) : '') + '</div>';
+    S.mapa = miniMapa($('#rv'), TF.outros && TF.outros.length ? [formaTF()].concat(TF.outros) : formaTF()); const mo = $('#t-mot'); if (mo) mo.oninput = e => { TF.motivo = e.target.value; }; /* revisor I1 */
   }
   $('#trod').innerHTML = p === 0 ? '<button class="btn" data-act="back">Cancelar</button><button class="btn pr" data-act="tprox">Continuar</button>' : p === 1 ? '<button class="btn" data-act="' + (TF.id && !ehEst() ? 'back' : 'tant') + '">' + (TF.id && !ehEst() ? 'Cancelar' : 'Voltar') + '</button><button class="btn pr ' + (TF.cant.length >= minPontos() && !cruzaTF() ? '' : 'des') + '" data-act="tprox">Continuar</button>' : '<button class="btn" data-act="tant">Voltar</button><button class="btn pr" data-act="salvaTal">' + ico('check') + (TF.alvo === 'fazenda' ? 'Salvar contorno' : TF.alvo === 'estrutura' ? 'Salvar estrutura' : TF.id ? 'Salvar correção' : 'Salvar talhão') + '</button>';
 }
@@ -3717,14 +3803,14 @@ const cantoIcon = i => L.divIcon({ className: 'mon-canto mon-canto44', html: '<b
 function desenhoRender() {
   const m = S.mapa; if (!m) return; m.limpar(); const setorOn = TF.modo === 'setor';
   if (soPonto() && TF.cant.length > 1) TF.cant = TF.cant.slice(-1); /* v0.6.7: estrutura de ponto fica com o último ponto marcado */
-  if (setorOn) desenhaSetorTF(m); const P = TF.cant;
-  if (P.length > 1) (P.length > 2 ? L.polygon : L.polyline)(P, { color: '#d9b46a', weight: 2.6, fillColor: '#d9b46a', fillOpacity: .24, lineJoin: 'round', interactive: false, _tf: 1 }).addTo(m.grupo);
-  if (!setorOn && P.length <= 80) P.forEach((p, i) => { const mk = L.marker(p, { icon: cantoIcon(i), draggable: !modoEdita(), keyboard: false, interactive: !modoEdita() }).addTo(m.grupo); semSel(mk); mk.on('dragstart', () => fotoTF()); mk.on('dragend', () => { const q = mk.getLatLng(); TF.cant[i] = [q.lat, q.lng]; TF.mexeu = true; desenhoRender(); }); mk.on('click', () => cantoOp(i)); });
+  if (setorOn) desenhaSetorTF(m); const P = TF.cant, PF = formaTF(); /* v0.6.17: contorno com as curvas; alças só nos cantos */
+  if (P.length > 1) (P.length > 2 ? L.polygon : L.polyline)(PF, { color: '#d9b46a', weight: 2.6, fillColor: '#d9b46a', fillOpacity: .24, lineJoin: 'round', interactive: false, _tf: 1 }).addTo(m.grupo);
+  if (!setorOn && P.length <= 80) P.forEach((p, i) => { const mk = L.marker(p, { icon: cantoIcon(i), draggable: !modoEdita(), keyboard: false, interactive: !modoEdita() }).addTo(m.grupo); semSel(mk); mk.on('dragstart', () => fotoTF()); mk.on('dragend', () => { const q = mk.getLatLng(); TF.cant[i] = [q.lat, q.lng]; prendeCantoPivo(i); TF.mexeu = true; desenhoRender(); }); mk.on('click', () => cantoOp(i)); });
   alcasMeio(m); ferramentasTF(m); if ((TF.outros && TF.outros.length) || (TF.ruas && TF.ruas.length)) extrasDesenha(m); /* v0.6.16: canto no meio de cada lado, mover e girar a área; os outros pedaços e as ruas aparecem e acompanham */
-  const graus = Math.round(((TF.r1 - TF.r0) % 360 + 360) % 360 || 360), dc = $('#dc'); if (dc) { dc.parentNode.firstChild.textContent = setorOn ? 'Setor ' : soPonto() ? 'Ponto ' : 'Cantos '; dc.textContent = setorOn ? graus + '°' : soPonto() ? (P.length ? 'marcado' : 'falta') : P.length; $('#da').parentNode.style.display = soPonto() ? 'none' : ''; $('#da').textContent = cruzaTF() ? '—' : virg(areaTF()) + ' ha'; /* crítico 2, D3 */ const b = $('#trod .btn.pr'); if (b) b.classList.toggle('des', P.length < minPontos() || cruzaTF() || setorOn && (graus < 5 || !pivo(TF.pivoId))); }
+  const graus = Math.round(((TF.r1 - TF.r0) % 360 + 360) % 360 || 360), dc = $('#dc'); if (dc) { dc.parentNode.firstChild.textContent = setorOn ? 'Setor ' : soPonto() ? 'Ponto ' : 'Cantos '; dc.textContent = setorOn ? graus + '°' : soPonto() ? (P.length ? 'marcado' : 'falta') : P.length; $('#da').parentNode.style.display = soPonto() ? 'none' : ''; $('#da').textContent = cruzaTF() ? '—' : virg(areaTF(), TF.alvo === 'talhao' ? 2 : 1) + ' ha'; /* crítico 7: 2 casas, como o Revisar */ /* crítico 2, D3 */ const b = $('#trod .btn.pr'); if (b) b.classList.toggle('des', P.length < minPontos() || cruzaTF() || setorOn && (graus < 5 || !pivo(TF.pivoId))); }
   if (dc && TF.modo === 'girar') { dc.parentNode.firstChild.textContent = 'Giro '; dc.textContent = Math.round(TF.giro || 0) + '°'; }
-  avisoCruzaTF();
-  const bm = $('#bmarca'); if (bm) { bm.style.display = setorOn || modoEdita() ? 'none' : ''; bm.innerHTML = TF.modo === 'andar' ? (TF.andando ? ico('para') + 'Parar de caminhar' : ico('caminhar') + 'Começar a caminhar') : TF.modo === 'arquivo' ? ico('nota') + 'Escolher arquivo (KML ou GeoJSON)' : ico('pino') + (soPonto() ? 'Ponto na mira' : 'Canto na mira'); }
+  avisoCruzaTF(); const dcv = $('#dcurva'); if (dcv) escondeSuave(dcv, !(TF.modo === 'curva' && !cruzaTF())); /* v0.6.17 · crítico 1: o modo diz o que fazer */
+  const bm = $('#bmarca'); if (bm) { bm.style.display = setorOn || modoEdita() || TF.modo === 'curva' ? 'none' : ''; bm.innerHTML = TF.modo === 'andar' ? (TF.andando ? ico('para') + 'Parar de caminhar' : ico('caminhar') + 'Começar a caminhar') : TF.modo === 'arquivo' ? ico('nota') + 'Escolher arquivo (KML ou GeoJSON)' : ico('pino') + (soPonto() ? 'Ponto na mira' : 'Canto na mira'); }
   const be = $('#bcanteu'); if (be) { be.style.display = TF.modo === 'cantos' ? '' : 'none'; be.innerHTML = ico('gps') + (soPonto() ? 'Ponto onde estou' : 'Canto onde estou'); }
   const de = $('#deu'); if (de) de.style.display = setorOn ? 'none' : ''; /* no setor de pivô a lista de pivôs fica nesse canto */
   const bd = $('#bdesfaz'); if (bd) bd.style.display = setorOn ? 'none' : ''; /* v0.6.16 · crítico 8: Desfazer também em Mover e Girar */
@@ -3772,21 +3858,21 @@ function iniciaDesenho() {
     const bom = EU.prec <= 100; if (TF.voou && (TF.voouBom || !bom)) return; if (EU.prec > 5000) return; /* mais de 5 km de erro: não adianta ir */
     TF.voou = true; TF.voouBom = bom; TF.voando = true; mp.setView(EU.pos, bom ? 18 : 15, { animate: !REDUZ_MOV() }); if (!bom) toast('Posição aproximada (±' + (EU.prec >= 1000 ? virg(EU.prec / 1000, 1).replace(/,0$/, '') + ' km' : EU.prec + ' m') + '). Ajuste o mapa até ' + (TF.alvo === 'fazenda' ? 'a fazenda' : TF.alvo === 'estrutura' ? 'a estrutura' : 'o talhão')); });
   if (!TF.id && !TF.cant.length) setTimeout(() => { if (S.mapa === m0 && !EU.pos && !TF.voou && !TF.mexeuMapa && !TF.cant.length) toast(EU.erro === 1 ? euErroTxt() : 'Sem sinal do GPS ainda. O mapa abriu nos talhões que já existem'); }, 8000);
-  mp.on('click', ev => { if (TF.modo !== 'cantos' || (S._lupaFim && Date.now() - S._lupaFim < 400)) return; fotoTF(); TF.cant.push([ev.latlng.lat, ev.latlng.lng]); TF.fonte = 'cantos'; TF.mexeu = true; desenhoRender(); });
+  mp.on('click', ev => { if (TF.modo !== 'cantos' || (S._lupaFim && Date.now() - S._lupaFim < 400)) return; fotoTF(); TF.arcos = Edita.arcosInsere(TF.arcos, TF.cant.length); TF.cant.push([ev.latlng.lat, ev.latlng.lng]); TF.fonte = 'cantos'; TF.mexeu = true; desenhoRender(); });
   /* toque longo: lupa para escolher o ponto com precisão */
   const el = $('#dmm'); let st = null, mini = null;
   const lupaPos = ev => { const lp = $('#lp'), r = $('#dm').getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top; lp.style.left = Math.max(4, Math.min(r.width - 100, x - 48)) + 'px'; lp.style.top = Math.max(60, y - 130) + 'px'; const ll = mp.containerPointToLatLng([ev.clientX - el.getBoundingClientRect().left, ev.clientY - el.getBoundingClientRect().top]); if (mini) mini.setView(ll, Math.min(21, mp.getZoom() + 2), { animate: false }); return ll; };
   el.addEventListener('pointerdown', ev => { if (TF.modo !== 'cantos' || ev.target.closest('.leaflet-marker-icon') || ev.target.closest('.sobre')) return; st = { x: ev.clientX, y: ev.clientY, lp: false, t: setTimeout(() => { if (!st) return; st.lp = true; mp.dragging.disable(); const lp = $('#lp'); lp.style.opacity = 1; if (!mini) { mini = TF.mini = L.map(lp, { zoomControl: false, attributionControl: false, dragging: false, touchZoom: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, zoomAnimation: false }); L.tileLayer(Mapa.TILES.url, { maxNativeZoom: Mapa.TILES.maxNativeZoom, maxZoom: 22 }).addTo(mini); } mini.setView(mp.getCenter(), mp.getZoom() + 2, { animate: false }); mini.invalidateSize(); st.ll = lupaPos(ev); }, 350) }; });
   el.addEventListener('pointermove', ev => { if (!st) return; if (!st.lp) { if (Math.hypot(ev.clientX - st.x, ev.clientY - st.y) > 8) { clearTimeout(st.t); st = null; } return; } st.ll = lupaPos(ev); });
-  const fim = ev => { if (!st) return; clearTimeout(st.t); if (st.lp) { fotoTF(); TF.cant.push([st.ll.lat, st.ll.lng]); TF.fonte = 'cantos'; TF.mexeu = true; S._lupaFim = Date.now(); $('#lp').style.opacity = 0; mp.dragging.enable(); desenhoRender(); } st = null; };
+  const fim = ev => { if (!st) return; clearTimeout(st.t); if (st.lp) { fotoTF(); TF.arcos = Edita.arcosInsere(TF.arcos, TF.cant.length); TF.cant.push([st.ll.lat, st.ll.lng]); TF.fonte = 'cantos'; TF.mexeu = true; S._lupaFim = Date.now(); $('#lp').style.opacity = 0; mp.dragging.enable(); desenhoRender(); } st = null; };
   el.addEventListener('pointerup', fim); el.addEventListener('pointercancel', () => { if (st && st.lp) { $('#lp').style.opacity = 0; mp.dragging.enable(); } if (st) clearTimeout(st.t); st = null; });
 }
 function mudaModoTF(v) {
-  if ((v === 'mover' || v === 'girar') && (TF.cant.length < 3 || TF.modo === 'setor')) { toast(TF.modo === 'setor' ? 'O setor de pivô se ajusta pelas alças da borda' : 'Marque pelo menos 3 cantos antes'); setTimeout(() => ddMarca('modo', TF.modo), 0); return; } /* v0.6.16 */
+  if ((v === 'mover' || v === 'girar' || v === 'curva') && (TF.cant.length < 3 || TF.modo === 'setor')) { toast(TF.modo === 'setor' ? 'O setor de pivô se ajusta pelas alças da borda' : 'Marque pelo menos 3 cantos antes'); setTimeout(() => ddMarca('modo', TF.modo), 0); return; } /* v0.6.16 */
   if (v === 'girar') { TF.giroRumo = 0; TF.giroBase = 0; TF.giro = 0; } /* crítico 9: a alça começa à esquerda, longe dos botões */
   if (TF.andando) caminhar(); const era = TF.modo; TF.modo = v;
   if (v === 'setor') { const pv = pivo(TF.pivoId) || D.pivos[0]; if (pv) { TF.pivoId = pv.id; if (era !== 'setor') { const [a, b] = setorLivre(pv); TF.r0 = a; TF.r1 = b; } S.mapa.map.fitBounds(L.latLngBounds(Geo.fatia(pv.centro, pv.raioM, 0, 360)), { animate: false, padding: [40, 40] }); } }
-  else if (era === 'setor') { TF.cant = []; TF.fonte = v === 'andar' ? 'gps' : 'cantos'; }
+  else if (era === 'setor') { TF.cant = []; TF.arcos = {}; TF.fonte = v === 'andar' ? 'gps' : 'cantos'; }
   if (v === 'arquivo') $('#tarq').click();
   if ((v === 'mover' || v === 'girar') && TF.cant.length > 2) S.mapa.map.fitBounds(L.latLngBounds(TF.cant), { animate: false, paddingTopLeft: [70, 130], paddingBottomRight: [70, 230] }); /* crítico 1 e 9: a área inteira e a alça na tela */
   desenhoRender();
@@ -3818,7 +3904,7 @@ function lerArquivo(f) {
 }
 function usaImportado(k) {
   let P = TF.imp[k].poly; if (P.length > 60) P = Geo.simplificar(P.concat([P[0]]), 1.5).slice(0, -1); if (P.length > 80) P = Geo.simplificar(P.concat([P[0]]), 4).slice(0, -1);
-  TF.cant = P.map(p => [p[0], p[1]]); TF.fonte = 'arquivo'; TF.mexeu = true; TF.modo = 'cantos'; const dd = $('[data-dd=modo] .ddb b'); if (dd) dd.textContent = 'Marcar cantos';
+  TF.cant = P.map(p => [p[0], p[1]]); TF.arcos = {}; TF.fonte = 'arquivo'; TF.mexeu = true; TF.modo = 'cantos'; const dd = $('[data-dd=modo] .ddb b'); if (dd) dd.textContent = 'Marcar cantos';
   S.mapa.map.fitBounds(L.latLngBounds(TF.cant), { animate: false, padding: [60, 60] }); desenhoRender(); toast('Contorno importado: arraste os cantos se precisar');
 }
 function caminhar() {
@@ -3826,21 +3912,21 @@ function caminhar() {
   if (TF.andando) { /* para e vira os cantos */
     TF.andando = false; navigator.geolocation.clearWatch(TF.gps); TF.gps = null; const P = Geo.simplificar(TF.trilha, 3); TF.cant = P.length > 24 ? Geo.simplificar(TF.trilha, 6) : P; if (TF.cant.length > 3 && Geo.dist(TF.cant[0], TF.cant[TF.cant.length - 1]) < 15) TF.cant.pop(); TF.fonte = 'gps'; desenhoRender(); if (TF.cant.length > 2) S.mapa.map.fitBounds(L.latLngBounds(TF.cant), { padding: [60, 60] }); return;
   }
-  TF.andando = true; TF.trilha = []; TF.cant = []; TF.mexeu = true;
+  TF.andando = true; TF.trilha = []; TF.cant = []; TF.arcos = {}; TF.mexeu = true;
   TF.gps = navigator.geolocation.watchPosition(pos => { if (pos.coords.accuracy > 20) return; const c = [pos.coords.latitude, pos.coords.longitude], u = TF.trilha[TF.trilha.length - 1]; if (!u || Geo.dist(u, c) >= Math.max(4, pos.coords.accuracy)) { TF.trilha.push(c); TF.cant = TF.trilha.slice(); desenhoRender(); S.mapa.eu(c); S.mapa.map.panTo(c, { animate: !REDUZ_MOV(), duration: .25 }); } }, err => { if (err && err.code === 3) return; toast('Sem GPS agora'); if (TF.gps != null) navigator.geolocation.clearWatch(TF.gps); TF.gps = null; TF.andando = false; desenhoRender(); }, { enableHighAccuracy: true, maximumAge: 0 });
   desenhoRender();
 }
 function salvarTalhao() {
   if (cruzaTF()) { toast('Dois lados do desenho se cruzam: arrume os cantos antes de salvar'); return; } /* v0.6.16 */
   const mo = $('#t-mot'); if (mo) TF.motivo = mo.value;
-  if (TF.modo === 'setor') { const pv0 = pivo(TF.pivoId), R0 = pv0 && (pv0.raioM || pv0.raio); if (pv0 && R0) TF.cant = Geo.setor(pv0.centro, R0, TF.r0, TF.r1); } /* gravado a cada 6°, como antes */
-  const poly = TF.cant.map(p => [+p[0].toFixed(6), +p[1].toFixed(6)]), gh = +Geo.areaHa(poly).toFixed(2), pv = TF.modo === 'setor' ? pivo(TF.pivoId) : null, pn = v => (v === '' ? '' : parseInt(v, 10));
-  const outR = (TF.outros || []).map(r => r.map(p => [+p[0].toFixed(6), +p[1].toFixed(6)])); /* revisor I4: os outros pedaços do talhão juntado continuam */
+  const FG = formaGravar(), poly = FG.poly, outR = FG.outR, pv = TF.modo === 'setor' ? pivo(TF.pivoId) : null, pn = v => (v === '' ? '' : parseInt(v, 10)); /* v0.6.17 · ITEM 406: a mesma conta do Revisar; revisor I4: os outros pedaços continuam */
+  const temArco = !pv && TF.arcos && Object.keys(TF.arcos).length > 0;
   const o = { codigo: TF.nome.trim().toUpperCase(), hectares: numBR(TF.ha), cultura: TF.cult.toUpperCase(), variedade: TF.variedade.trim().toUpperCase(), ptsSolo: pn(TF.ps), ptsFolha: pn(TF.pf), ptsFruta: pn(TF.pr),
-    geo: Geo.codifica(outR.length ? [poly].concat(outR) : poly), geoHa: outR.length ? +Geo.areaHaAneis([poly].concat(outR)).toFixed(2) : gh, geoFonte: TF.fonte, geoEm: new Date().toISOString(), geoPor: usuario(), pivoGeo: pv ? { pivoId: pv.id, rumo0: TF.r0, rumo1: TF.r1 } : null };
+    geo: Geo.codifica(outR.length ? [poly].concat(outR) : poly), geoHa: FG.ha, geoFonte: TF.fonte, geoEm: new Date().toISOString(), geoPor: usuario(), pivoGeo: pv ? { pivoId: pv.id, rumo0: TF.r0, rumo1: TF.r1 } : null,
+    geoCantos: temArco ? Geo.codifica(TF.cant.map(r6)) : null, geoArcos: temArco ? Edita.arcosLista(TF.arcos) : null }; /* v0.6.17: cantos e curvas, para reabrir igual */
   if (pv) o.pivo = pv.nome;
   const nm = o.codigo;
-  const so = { geo: o.geo, geoP: 6, geoHa: o.geoHa, geoFonte: o.geoFonte, geoEm: o.geoEm, geoPor: o.geoPor, pivoGeo: o.pivoGeo };
+  const so = { geo: o.geo, geoP: 6, geoHa: o.geoHa, geoFonte: o.geoFonte, geoEm: o.geoEm, geoPor: o.geoPor, pivoGeo: o.pivoGeo, geoCantos: o.geoCantos, geoArcos: o.geoArcos };
   /* v0.6.16 · regra 16: o desenho de antes fica guardado (data, quem, motivo) */
   if (TF.id && TF.extrasMexeu && TF.ruas && TF.ruas.length) so.geoRuas = TF.ruas.map(r => ({ geo: Geo.codifica(r.pts.map(p => [+p[0].toFixed(6), +p[1].toFixed(6)])), larg: r.larg })); /* revisor I5: as ruas foram junto */
   const tv = TF.id && D.talhoes.find(x => x.id === TF.id); if (tv && tv.geo && tv.geo !== so.geo) so.geoHist = (Array.isArray(tv.geoHist) ? tv.geoHist : []).concat([Edita.registro(tv, usuario(), TF.motivo)]);
@@ -3871,7 +3957,7 @@ function cantoEu() {
   if (EU.prec > PREC_CANTO) { toast('GPS fraco agora (±' + EU.prec + ' m). Espere ficar em até ' + PREC_CANTO + ' m'); return; }
   if (soPonto()) { TF.cant = [EU.pos.slice()]; TF.fonte = 'gpsp'; TF.mexeu = true; desenhoRender(); toast('Ponto marcado onde você está (±' + EU.prec + ' m)'); return; } /* v0.6.7: no ponto, marcar de novo troca o ponto */
   const u = TF.cant[TF.cant.length - 1]; if (u && Geo.dist(u, EU.pos) < Math.max(5, EU.prec)) { toast('Você ainda está no mesmo canto. Ande até o próximo'); return; }
-  fotoTF(); TF.cant.push(EU.pos.slice()); TF.fonte = 'cantos'; TF.mexeu = true; desenhoRender(); toast('Canto ' + TF.cant.length + ' marcado (±' + EU.prec + ' m)');
+  fotoTF(); TF.arcos = Edita.arcosInsere(TF.arcos, TF.cant.length); TF.cant.push(EU.pos.slice()); TF.fonte = 'cantos'; TF.mexeu = true; desenhoRender(); toast('Canto ' + TF.cant.length + ' marcado (±' + EU.prec + ' m)');
 }
 
 /* ===== telas5.js ===== */
@@ -3945,7 +4031,7 @@ const soPonto = () => TF.alvo === 'estrutura' && TF.forma === 'ponto';
 const minPontos = () => (soPonto() ? 1 : 3);
 function fazAbreTF(p) {
   const faz = p.alvo === 'fazenda', e = faz ? fazItem('fazenda') : p.eid ? fazItem(p.eid) : null, cat = (e && e.cat) || 'sede';
-  Object.assign(TF, { alvo: p.alvo, eid: e ? e.id : null, id: null, passo: 0, guardaF: null, mexeu: false, cat: faz ? 'fazenda' : cat, nome: faz ? FAZ_NOME() : (e ? e.nome || '' : ''),
+  Object.assign(TF, { alvo: p.alvo, eid: e ? e.id : null, id: null, passo: 0, guardaF: null, mexeu: false, arcos: {}, pilha: [], /* v0.6.17 · revisor 2 */ cat: faz ? 'fazenda' : cat, nome: faz ? FAZ_NOME() : (e ? e.nome || '' : ''),
     forma: e ? (e.geo ? 'contorno' : 'ponto') : estTipo(cat)[2], ha: e && e.haDoc ? String(e.haDoc).replace('.', ',') : '', cant: e ? (e.geo ? Geo.decodifica(e.geo)[0] : e.pos ? [e.pos] : []) : [], modo: 'cantos', andando: false, trilha: [], fonte: (e && e.fonte) || 'cantos', voou: false, voouBom: false, avisouCod: true });
   return faz ? (e ? 'Contorno da fazenda' : 'Marcar o contorno da fazenda') : e ? 'Editar: ' + (e.nome || estTipo(cat)[1]) : 'Nova estrutura';
 }
@@ -4049,7 +4135,7 @@ let HALO_B = null, HALO_B_AREAS = null;
 /* v0.6.12: só a parte cultivada (o talhão sem as ruas; o pivô sem o centro e sem as ruas dos setores): a faixa pode entrar nelas */
 function haloTalhoes(PC) { if (HALO_B_AREAS !== D.areas || !HALO_B) {
   const pvs = {}, pecas = [];
-  D.areas.forEach(a => { if (a.tipo === 'setor' && a.pivoId) { const p = pivo(a.pivoId); if (p && p.centro && p.raioM) { const q = pvs[p.id] || (pvs[p.id] = { p, ruas: [] }); q.ruas = q.ruas.concat(a.ruas || []); } }
+  D.areas.forEach(a => { if (a.tipo === 'setor' && a.pivoId) { const p = pivo(a.pivoId); if (p && p.centro && p.raioM) { const q = pvs[p.id] || (pvs[p.id] = { p, ruas: [] }); const ja = new Set(q.ruas.map(r => JSON.stringify(r.pts))); q.ruas = q.ruas.concat((a.ruas || []).filter(r => !ja.has(JSON.stringify(r.pts)))); } } /* v0.6.18 · revisor 12: a estrada do pivô e a divisa entram uma vez só */
     if (a.util) a.util.forEach(pg => pecas.push(pg.map(lnAnel))); else (a.aneis && a.aneis.length > 1 ? a.aneis : [a.poly]).forEach(R => pecas.push([lnAnel(R)])); });
   Object.keys(pvs).forEach(id => { const { p, ruas } = pvs[id], circ = Geo.fatia(p.centro, p.raioM, 0, 360, 2).slice(1), cen = +p.centroM > 0 ? { c: p.centro, r: +p.centroM } : null, u = (ruas.length || cen) ? Cultivo.util([circ], ruas, cen) : null;
     if (u) u.aneis.forEach(pg => pecas.push(pg.map(lnAnel))); else pecas.push([lnAnel(circ)]); });
@@ -4280,10 +4366,11 @@ const scNum = v => { const s = String(v == null ? '' : v).trim().replace(',', '.
 T.semc = p => {
   const t = D.talhoes.find(x => x.id === p.id); if (!t || !t.geo) return '<div class="tela" data-s="semc">' + topo('Partes sem cultivo', '') + '<div class="form larg"><div class="aviso D">Este talhão não tem o lugar marcado no mapa.</div></div></div>';
   const pv = t.pivoGeo ? pivo(t.pivoGeo.pivoId) : null;
-  Object.assign(SC, { id: t.id, ruas: Cultivo.ruasDe(t).map(r => ({ pts: r.pts.slice(), larg: r.larg })), sel: -1, centroM: pv && +pv.centroM > 0 ? +pv.centroM : 0, mexeu: false, cMexeu: false });
+  Object.assign(SC, { id: t.id, ruas: Cultivo.ruasDe(t).map(r => ({ pts: r.pts.slice(), larg: r.larg, pv: false })).concat(pv ? Cultivo.ruasDoPivo(pv).map(r => ({ pts: r.pts.slice(), larg: r.larg, pv: true })) : []), pvRuas0: pv ? JSON.stringify(pv.ruas || []) : '', escopo: 't', sel: -1, /* v0.6.18: estradas do pivô inteiro */ centroM: pv && +pv.centroM > 0 ? +pv.centroM : 0, mexeu: false, cMexeu: false });
   return '<div class="tela" data-s="semc">' + topo('Sem cultivo · ' + (t.codigo || ''), pv ? 'Ruas e centro do ' + pv.nome : 'Ruas (carreadores)') +
     '<div class="mapa" id="mp"><div class="mapael" id="mm"></div><div class="sobre sc-dica" id="sc-dica"></div></div>' +
     '<div class="rodape sc-pe"><div class="sc-num" id="sc-num" aria-live="polite"></div>' +
+    (pv ? '<label class="fld"><span>A rua vale para</span><select class="inp" id="sc-v"><option value="t">Só o talhão</option><option value="p">O pivô inteiro</option></select></label>' : '') + /* v0.6.18: numa linha só dela */
     '<div class="lin sc-campos"><label class="fld"><span>Largura da rua (m)</span><input class="inp" id="sc-l" inputmode="decimal" value="' + virg(Cultivo.LARG_PADRAO, 0) + '"></label>' +
     (pv ? '<label class="fld"><span>Raio do centro (m)</span><input class="inp" id="sc-c" inputmode="decimal" placeholder="0" value="' + (SC.centroM ? virg(SC.centroM, SC.centroM % 1 ? 1 : 0) : '') + '"></label>' : '') + '</div>' +
     '<div class="aviso D" id="sc-av" style="display:none"></div>' +
@@ -4294,7 +4381,8 @@ I.semc = (n, p) => {
   const t = scTal(); if (!t) return; const an = Geo.decodifica(t.geo);
   S.stack[S.stack.length - 1].guard = () => { if (!SC.mexeu) return false; sheet('sh', '<div class="grip"></div><div class="sh-h"><h2>Descartar as mudanças?</h2></div><div class="sh-b"><div style="color:var(--atx2)">As ruas e o centro ainda não foram salvos.</div></div><div class="sh-f"><div class="lin"><button class="btn" data-act="fecha">Continuar editando</button><button class="btn cr" data-act="descarta">Descartar</button></div></div>'); return true; };
   S.mapa = Mapa.criar($('#mm'), { centro: Geo.centro(an[0]), zoom: 17 }); const m = S.mapa;
-  m.map.fitBounds(L.latLngBounds(an.flat()), { padding: [24, 24], animate: false });
+  const pvf = t.pivoGeo ? pivo(t.pivoGeo.pivoId) : null; m.map.fitBounds(L.latLngBounds(pvf && pvf.centro ? Geo.fatia(pvf.centro, (pvf.raioM || pvf.raio) * 1.05, 0, 360) : an.flat()), { padding: [24, 24], animate: false }); /* v0.6.18: no setor, o pivô inteiro à vista */
+  const sv = $('#sc-v'); if (sv) sv.onchange = () => { SC.escopo = sv.value; if (SC.sel >= 0) { SC.ruas[SC.sel].pv = sv.value === 'p'; SC.mexeu = true; scDesenha(); } };
   SC.g = L.layerGroup().addTo(m.map);
   /* revisor 6: aqui o toque duplo não aproxima (viraria dois pontos no mesmo lugar) */
   m.map.doubleClickZoom.disable();
@@ -4311,29 +4399,30 @@ function scAviso(txt) { const av = $('#sc-av'); if (!av) return; const novo = av
    Com uma rua escolhida, todo toque continua essa rua, também em cima de outra (junção em T). Rua com 1 ponto nunca perde a vez. */
 function scToque(q, px) {
   if (SC.sel < 0 && px) { const m = S.mapa.map, perto = SC.ruas.findIndex(r => r.pts.length >= 2 && r.pts.slice(1).some((b2, k) => { const a = m.latLngToContainerPoint(r.pts[k]), b = m.latLngToContainerPoint(b2); return L.LineUtil.pointToSegmentDistance(px, a, b) <= 22; }));
-    if (perto >= 0) { SC.sel = perto; const li = $('#sc-l'), r = SC.ruas[perto]; if (li) li.value = virg(r.larg, r.larg % 1 ? 1 : 0); scDesenha(); return; } }
+    if (perto >= 0) { SC.sel = perto; const li = $('#sc-l'), r = SC.ruas[perto], sv = $('#sc-v'); if (li) li.value = virg(r.larg, r.larg % 1 ? 1 : 0); if (sv) { sv.value = r.pv ? 'p' : 't'; SC.escopo = sv.value; } scDesenha(); if (r.pv) toast('Estrada do pivô: mudar aqui muda todas as áreas do pivô'); return; } }
   scPonto(q);
 }
 function scPonto(q) {
   const l = scLarg(); if (isNaN(l)) { scAviso('A largura da rua precisa de um número de 2 a 50 metros.'); return; } scAviso('');
   if (SC.sel >= 0) { const r = SC.ruas[SC.sel], u = r.pts[r.pts.length - 1]; if (u && Geo.dist(u, q) < 1) return; } /* revisor 6: ponto em cima do anterior não entra */
-  if (SC.sel < 0) { SC.ruas.push({ pts: [], larg: l }); SC.sel = SC.ruas.length - 1; }
+  if (SC.sel < 0) { const sv = $('#sc-v'); SC.ruas.push({ pts: [], larg: l, pv: !!sv && sv.value === 'p' }); SC.sel = SC.ruas.length - 1; }
   SC.ruas[SC.sel].pts.push(q); SC.mexeu = true; scDesenha();
 }
 function scDesfaz() { if (SC.sel < 0) { toast('Toque numa rua para escolher'); return; } const r = SC.ruas[SC.sel]; r.pts.pop(); if (!r.pts.length) { SC.ruas.splice(SC.sel, 1); SC.sel = -1; } SC.mexeu = true; scDesenha(); }
-function scApaga() { if (SC.sel < 0) { toast('Toque numa rua para escolher'); return; } SC.ruas.splice(SC.sel, 1); SC.sel = -1; SC.mexeu = true; scDesenha(); toast('Rua apagada'); }
-function scNova() { if (SC.sel >= 0 && SC.ruas[SC.sel].pts.length < 2) { toast('Marque pelo menos 2 pontos na rua'); return; } SC.sel = -1; scDesenha(); toast('Toque no mapa, longe das outras ruas, para começar'); }
+function scApaga() { if (SC.sel < 0) { toast('Toque numa rua para escolher'); return; } const doPv = SC.ruas[SC.sel].pv; SC.ruas.splice(SC.sel, 1); SC.sel = -1; SC.mexeu = true; scDesenha(); toast(doPv ? 'Estrada do pivô apagada: sai de todas as áreas do pivô' : 'Rua apagada'); } /* v0.6.18 · revisor 7 */
+function scNova() { if (SC.sel >= 0 && SC.ruas[SC.sel].pts.length < 2) { toast('Marque pelo menos 2 pontos na rua'); return; } SC.sel = -1; const sv = $('#sc-v'); if (sv) sv.value = 't'; scDesenha(); /* revisor 7: rua nova começa só do talhão */ toast('Toque no mapa, longe das outras ruas, para começar'); }
 /* desenha o talhão, as faixas das ruas (a escolhida em dourado), os pontos dela e o centro; atualiza os números */
 function scDesenha(primeira) {
   const m = S.mapa, t = scTal(); if (!m || !SC.g || !t) return; const an = Geo.decodifica(t.geo), pv = t.pivoGeo ? pivo(t.pivoGeo.pivoId) : null;
   SC.g.clearLayers();
+  if (pv && pv.centro) L.polygon(Geo.fatia(pv.centro, pv.raioM || pv.raio, 0, 360).slice(1), { color: '#fff', weight: 1.4, dashArray: '4 5', fill: false, interactive: false }).addTo(SC.g); /* v0.6.18: a borda do pivô */
   an.forEach(R => L.polygon(R, { color: '#fff', weight: 2.2, fillColor: '#d9b46a', fillOpacity: .42, interactive: false }).addTo(SC.g));
-  const ruas = SC.ruas.filter(r => r.pts.length >= 2), cen = pv && SC.centroM > 0 ? { c: pv.centro, r: SC.centroM } : null, u = Cultivo.util(an, ruas, cen);
+  const ruas = SC.ruas.filter(r => r.pts.length >= 2).concat(pv && +pv.divisaM > 0 ? Cultivo.divisas(pv.centro, pv.raioM || pv.raio, t.pivoGeo.rumo0, t.pivoGeo.rumo1, +pv.divisaM) : []), cen = pv && SC.centroM > 0 ? { c: pv.centro, r: SC.centroM } : null, u = Cultivo.util(an, ruas, cen);
   (u ? u.fora : []).forEach(q => L.polygon(q, { color: '#fff', weight: 1, dashArray: '3 4', fillColor: '#2b2a25', fillOpacity: .62, interactive: false }).addTo(SC.g));
   SC.ruas.forEach((r, i) => { const sel = i === SC.sel;
-    if (r.pts.length >= 2) { L.polyline(r.pts, { color: sel ? '#f2c14e' : '#fff', weight: sel ? 3 : 2, opacity: .95, interactive: false, className: 'sc-rua' }).addTo(SC.g); }
+    if (r.pts.length >= 2) { L.polyline(r.pts, { color: sel ? '#f2c14e' : '#fff', weight: sel ? 3 : 2, opacity: .95, dashArray: r.pv ? '8 5' : null, interactive: false, className: 'sc-rua' }).addTo(SC.g); } /* v0.6.18: a do pivô inteiro tracejada */
     if (sel) r.pts.forEach(q => L.circleMarker(q, { radius: 5, color: '#fff', weight: 2, fillColor: '#f2c14e', fillOpacity: 1, interactive: false }).addTo(SC.g)); });
-  const haDes = t.geoHa != null ? t.geoHa : Geo.areaHaAneis(an), ha = u && u.m2.desenho > 0 ? haDes * u.m2.util / u.m2.desenho : haDes, n = ruas.length;
+  const haDes = t.geoHa != null ? t.geoHa : Geo.areaHaAneis(an), ha = u && u.m2.desenho > 0 ? haDes * u.m2.util / u.m2.desenho : haDes, n = SC.ruas.filter(r => r.pts.length >= 2).length;
   const num = $('#sc-num'); if (num) num.innerHTML = '<b>' + virg(ha, 2) + ' ha cultivados</b><span>de ' + virg(haDes, 2) + ' ha do desenho' + (n ? ' · ' + (n === 1 ? '1 rua' : n + ' ruas') : '') + (cen ? ' · centro de ' + virg(SC.centroM, SC.centroM % 1 ? 1 : 0) + ' m' : '') + '</span>';
   const dica = $('#sc-dica'); if (dica) dica.textContent = SC.sel >= 0 ? 'Toque no mapa para continuar a rua' : 'Toque no mapa para riscar uma rua, ou perto de uma rua para escolher';
   /* o desenho troca na hora, acompanhando o toque (como o lápis no papel) */
@@ -4344,10 +4433,11 @@ function scSalva() {
   const t0 = scTal(); if (!t0) { toast('Este talhão não existe mais'); return; }
   if (ci && SC.cMexeu && ci.value.trim() !== '') { const v = scNum(ci.value); if (!(v >= 0 && v <= scRaioMax())) { scAviso('O raio do centro precisa de um número de 0 a ' + scRaioMax() + ' metros (metade do raio do pivô).'); return; } SC.centroM = Math.round(v * 10) / 10; }
   scAviso('');
-  const geoRuas = SC.ruas.filter(r => r.pts.length >= 2).map(r => ({ geo: Geo.codifica(r.pts), larg: r.larg }));
+  const geoRuas = SC.ruas.filter(r => r.pts.length >= 2 && !r.pv).map(r => ({ geo: Geo.codifica(r.pts), larg: r.larg })), pvRuas = SC.ruas.filter(r => r.pts.length >= 2 && r.pv).map(r => ({ geo: Geo.codifica(r.pts), larg: r.larg })); /* v0.6.18 */
   /* revisor 3: a nuvem pode recusar (só líder ou Principal altera o talhão); revisor 2: o centro só é gravado se o campo foi mexido */
   const falha = () => toast('Não deu para salvar as partes sem cultivo: só líder ou Principal altera o talhão');
   Promise.resolve(DB.col('talhoes').update(t.id, { geoRuas }, 'Ruas do ' + (t.codigo || 'talhão'))).catch(falha);
+  if (pv && JSON.stringify(pvRuas) !== SC.pvRuas0) Promise.resolve(DB.col('pivos').update(pv.id, { ruas: pvRuas }, 'Estradas do ' + pv.nome)).catch(falha);
   if (pv && SC.cMexeu && (+pv.centroM || 0) !== SC.centroM) Promise.resolve(DB.col('pivos').update(pv.id, { centroM: SC.centroM }, 'Centro do ' + pv.nome)).catch(falha);
   SC.mexeu = false; S.stack[S.stack.length - 1].guard = null; voltar(); toast('Partes sem cultivo salvas');
 }
@@ -4822,8 +4912,8 @@ const ferrIcon = (cls, nome) => L.divIcon({ className: 'mon-ferr ' + cls, html: 
 /* recoloca a escolha da lista quando o modo pedido não pode ser usado agora */
 function ddMarca(id, v) { const d = $('[data-dd="' + id + '"]'); if (!d) return; const o = d.querySelector('[data-act=ddsel][data-v="' + v + '"]'); if (!o) return; d.querySelector('.ddb b').textContent = o.textContent; d.querySelectorAll('[data-act=ddsel]').forEach(x => x.setAttribute('aria-selected', String(x === o))); }
 /* desfazer: foto do desenho antes de cada mudança (canto, meio, apagar, mover, girar); crítico 8 */
-function fotoTF() { (TF.pilha = TF.pilha || []).push({ cant: TF.cant.map(p => p.slice()), outros: (TF.outros || []).map(r => r.map(p => p.slice())), ruas: (TF.ruas || []).map(r => ({ pts: r.pts.map(p => p.slice()), larg: r.larg })), giro: TF.giro || 0, giroBase: TF.giroBase || 0, giroRumo: TF.giroRumo }); if (TF.pilha.length > 50) TF.pilha.shift(); }
-function desfazTF() { const f = TF.pilha.pop(); if (!f) return; TF.cant = f.cant; TF.outros = f.outros; TF.ruas = f.ruas; TF.giro = f.giro; TF.giroBase = f.giroBase; TF.giroRumo = f.giroRumo; TF.mexeu = true; TF.extrasMexeu = true; }
+function fotoTF() { (TF.pilha = TF.pilha || []).push({ cant: TF.cant.map(p => p.slice()), outros: (TF.outros || []).map(r => r.map(p => p.slice())), ruas: (TF.ruas || []).map(r => ({ pts: r.pts.map(p => p.slice()), larg: r.larg })), giro: TF.giro || 0, giroBase: TF.giroBase || 0, giroRumo: TF.giroRumo, arcos: JSON.parse(JSON.stringify(TF.arcos || {})) }); if (TF.pilha.length > 50) TF.pilha.shift(); }
+function desfazTF() { const f = TF.pilha.pop(); if (!f) return; TF.cant = f.cant; TF.outros = f.outros; TF.ruas = f.ruas; TF.giro = f.giro; TF.giroBase = f.giroBase; TF.giroRumo = f.giroRumo; TF.arcos = f.arcos || {}; TF.mexeu = true; TF.extrasMexeu = true; }
 /* arrastar com o mouse não seleciona o texto da página (crítico 2) */
 function semSel(mk) { mk.on('dragstart', () => document.body.classList.add('arrastando')); mk.on('dragend', () => document.body.classList.remove('arrastando')); return mk; }
 const modoEdita = () => TF.modo === 'mover' || TF.modo === 'girar';
@@ -4833,19 +4923,20 @@ function contornoTF(P) {
   const m = S.mapa; if (!m) return; let vivo = null; m.grupo.eachLayer(l => { if (l.options && l.options._tf) { if (!vivo && l instanceof L.Polygon && P.length > 2) vivo = l; else m.grupo.removeLayer(l); } });
   /* durante o arraste, muda os pontos do mesmo contorno (não apaga e recria: fica leve no celular) */
   if (vivo) vivo.setLatLngs(P); else if (P.length > 1) (P.length > 2 ? L.polygon : L.polyline)(P, { color: '#d9b46a', weight: 2.6, fillColor: '#d9b46a', fillOpacity: .24, lineJoin: 'round', interactive: false, _tf: 1 }).addTo(m.grupo);
-  const da = $('#da'); if (da) da.textContent = virg(Geo.areaHa(P)) + ' ha';
+  const da = $('#da'); if (da) da.textContent = TF.alvo === 'talhao' ? virg(areaTF(), 2) + ' ha' : virg(Geo.areaHa(P)) + ' ha'; /* revisor 8 */
 }
 /* alças do meio de cada lado: arrastar cria um canto entre os dois vizinhos */
 function alcasMeio(m) {
-  const P = TF.cant, n = P.length; if (n < 3 || TF.modo !== 'cantos' || soPonto() || cruzaTF()) return; /* crítico 2, D2 */
+  const P = TF.cant, n = P.length; if (TF.modo === 'curva') { alcasCurva(m); return; } /* v0.6.17 */
+  if (n < 3 || TF.modo !== 'cantos' || soPonto() || cruzaTF()) return; /* crítico 2, D2 */
   if (n > 80) { if (!TF.avisou80) { TF.avisou80 = true; toast('Este desenho tem ' + n + ' cantos: as alças aparecem até 80. Use Mover e Girar, ou marque de novo'); } return; } /* revisor D5 */
   const mp = m.map, px = q => mp.latLngToContainerPoint(q);
   for (let i = 0; i < n; i++) {
     const a = px(P[i]), b = px(P[(i + 1) % n]); if (Math.hypot(a.x - b.x, a.y - b.y) < 60) continue; /* revisor D7: lado curto, a alça do meio cobriria os cantos */
-    const mk = L.marker(Edita.meio(P[i], P[(i + 1) % n]), { icon: meioIcon(), draggable: true, keyboard: false, autoPan: false, title: 'Arraste para criar um canto' }).addTo(m.grupo);
+    const curvo = !!(TF.arcos || {})[i], mk = L.marker(Edita.meioLado(P[i], P[(i + 1) % n], (TF.arcos || {})[i], pivo), { icon: meioIcon(), draggable: true, keyboard: false, autoPan: false, title: curvo ? 'Arraste para criar um canto (este lado deixa de ser curvo)' : 'Arraste para criar um canto' }).addTo(m.grupo);
     let k = -1; semSel(mk);
-    mk.on('dragstart', () => { fotoTF(); k = i + 1; const q = mk.getLatLng(); TF.cant.splice(k, 0, [q.lat, q.lng]); TF.mexeu = true; });
-    mk.on('drag', () => { if (k < 0) return; const q = mk.getLatLng(); TF.cant[k] = [q.lat, q.lng]; contornoTF(TF.cant); });
+    mk.on('dragstart', () => { fotoTF(); k = i + 1; const q = mk.getLatLng(); TF.arcos = Edita.arcosInsere(TF.arcos, k); TF.cant.splice(k, 0, [q.lat, q.lng]); TF.mexeu = true; if (curvo) toast('A curva deste lado saiu (Desfazer volta)'); }); /* revisor 12 */ /* v0.6.17: o lado dividido perde a curva */
+    mk.on('drag', () => { if (k < 0) return; const q = mk.getLatLng(); TF.cant[k] = [q.lat, q.lng]; contornoTF(formaTF()); });
     mk.on('dragend', () => { if (k >= 0) { const q = mk.getLatLng(); TF.cant[k] = [q.lat, q.lng]; } desenhoRender(); });
   }
 }
@@ -4856,15 +4947,15 @@ function cantoOp(i) {
   sheet('sh', '<div class="grip"></div><div class="sh-h" style="display:flex;align-items:center;gap:8px"><h2 style="flex:1">Canto ' + (i + 1) + '</h2><button class="ib cr' + (pode ? '' : ' des') + '" data-act="cantoApaga" aria-label="Apagar este canto" aria-disabled="' + !pode + '" title="Apagar este canto">' + ico('lixo') + '</button></div><div class="sh-b"><div style="color:var(--atx2)">' + (pode ? 'Para mudar o lugar, arraste o canto no mapa. Para tirar este canto, toque na lixeira.' : 'O desenho precisa de pelo menos 3 cantos. Para mudar o lugar, arraste o canto no mapa.') + '</div></div>' +
     '<div class="sh-f"><div class="lin"><button class="btn" data-act="fecha" style="flex:1">Fechar</button></div></div>');
 }
-function cantoApaga() { const i = TF.cantoSel; if (i == null || TF.cant.length <= 3) return; fotoTF(); TF.cant.splice(i, 1); TF.cantoSel = null; TF.mexeu = true; if (layers.length) layers.pop()(); desenhoRender(); }
+function cantoApaga() { const i = TF.cantoSel; if (i == null || TF.cant.length <= 3) return; fotoTF(); TF.arcos = Edita.arcosApaga(TF.arcos, i, TF.cant.length); TF.cant.splice(i, 1); TF.cantoSel = null; TF.mexeu = true; if (layers.length) layers.pop()(); desenhoRender(); }
 /* "Mover a área": uma alça no centro leva o desenho todo; "Girar a área": uma alça num círculo em volta do centro */
 function ferramentasTF(m) {
   if (!modoEdita() || TF.cant.length < 3) return; const cen = Edita.centro(TF.cant);
   if (TF.modo === 'mover') {
     const mk = L.marker(cen, { icon: ferrIcon('mon-mover', 'mover'), draggable: true, keyboard: false, autoPan: false, title: 'Arraste para mover a área' }).addTo(m.grupo);
     let base = null, de = null;
-    semSel(mk); mk.on('dragstart', () => { fotoTF(); base = TF.cant.map(p => p.slice()); de = cen; extrasBase(); });
-    mk.on('drag', () => { if (!base) return; const q = mk.getLatLng(), f = P => Edita.move(P, de, [q.lat, q.lng]); TF.cant = f(base); extrasAplica(f); TF.mexeu = true; contornoTF(TF.cant); });
+    semSel(mk); mk.on('dragstart', () => { fotoTF(); soltaArcosPivo(); base = TF.cant.map(p => p.slice()); de = cen; extrasBase(); });
+    mk.on('drag', () => { if (!base) return; const q = mk.getLatLng(), f = P => Edita.move(P, de, [q.lat, q.lng]); TF.cant = f(base); extrasAplica(f); TF.mexeu = true; contornoTF(formaTF()); });
     mk.on('dragend', () => { base = null; if (TF.fonte === 'pivo') TF.fonte = 'cantos'; desenhoRender(); });
   } else {
     const mp = m.map, sz = mp.getSize(), mpp = 40075016.7 * Math.cos(cen[0] * Math.PI / 180) / Math.pow(2, mp.getZoom() + 8), cabe = Math.max(25, (Math.min(sz.x - 120, sz.y - 300) / 2) * mpp); /* crítico 2, A1: folga de 60 px de cada lado para a alça */ /* crítico 1: o círculo cabe no mapa, acima dos botões */
@@ -4872,14 +4963,14 @@ function ferramentasTF(m) {
     L.circle(cen, { radius: R, color: '#fff', weight: 1.2, dashArray: '4 5', fill: false, interactive: false }).addTo(m.grupo);
     const mk = L.marker(Geo.destino(cen, r0, R), { icon: ferrIcon('mon-girar', 'girar'), draggable: true, keyboard: false, autoPan: false, title: 'Arraste em volta para girar a área' }).addTo(m.grupo);
     let base = null, ini = 0;
-    semSel(mk); mk.on('dragstart', () => { fotoTF(); base = TF.cant.map(p => p.slice()); ini = TF.giroRumo || 0; extrasBase(); });
+    semSel(mk); mk.on('dragstart', () => { fotoTF(); soltaArcosPivo(); base = TF.cant.map(p => p.slice()); ini = TF.giroRumo || 0; extrasBase(); });
     mk.on('drag', () => { if (!base) return; const q = mk.getLatLng(), rr = Geo.rumo(cen, [q.lat, q.lng]); let g = rr - ini; g = ((g + 540) % 360) - 180;
-      TF.cant = Edita.gira(base, cen, g); extrasAplica(P => Edita.gira(P, cen, g)); TF.giro = Math.round(((TF.giroBase || 0) + g) * 10) / 10; TF.mexeu = true; mk.setLatLng(Geo.destino(cen, rr, R)); contornoTF(TF.cant); const dc = $('#dc'); if (dc) dc.textContent = Math.round(TF.giro) + '°'; });
+      TF.cant = Edita.gira(base, cen, g); extrasAplica(P => Edita.gira(P, cen, g)); TF.giro = Math.round(((TF.giroBase || 0) + g) * 10) / 10; TF.mexeu = true; mk.setLatLng(Geo.destino(cen, rr, R)); contornoTF(formaTF()); const dc = $('#dc'); if (dc) dc.textContent = Math.round(TF.giro) + '°'; });
     mk.on('dragend', () => { if (base) { const q = mk.getLatLng(); TF.giroRumo = Geo.rumo(cen, [q.lat, q.lng]); TF.giroBase = TF.giro || 0; } base = null; if (TF.fonte === 'pivo') TF.fonte = 'cantos'; desenhoRender(); });
   }
 }
 /* lados que se cruzam: aviso e o Continuar desativado */
-const cruzaTF = () => !soPonto() && TF.modo !== 'setor' && Edita.cruza(TF.cant);
+const cruzaTF = () => !soPonto() && TF.modo !== 'setor' && Edita.cruza(formaTF()); /* v0.6.17: com as curvas */
 function avisoCruzaTF() { const el = $('#dcruz'); if (!el) return; escondeSuave(el, !cruzaTF()); } /* revisor D8: some com movimento */
 
 /* ---- Revisar: motivo da correção ---- */
@@ -4918,6 +5009,7 @@ function pivCarrega(id) {
   const pv = pivo(id), ss = pivSetores(id); if (!pv) return false;
   Object.assign(PF, { id, nome: pv.nome, raio: +(pv.raioM || pv.raio) || 260, n: ss.length || 1, cult: capital(pv.cultura) || 'Acerola', cultOutra: false, mexeu: false, motivo: '', centro0: pv.centro.slice(), raio0: +(pv.raioM || pv.raio),
     setIds: ss.map(s => s.id), cods: ss.map(s => s.codigo), cortes: ss.map(s => s.pivoGeo.rumo0), livres: pivContiguo(ss) ? null : ss.map(s => [s.pivoGeo.rumo0, s.pivoGeo.rumo1]) });
+  pivExtrasCarrega(pv, ss); /* v0.6.18 */
   return true;
 }
 /* setores na edição: a parte k vai da divisa k até a próxima (sentido do relógio); não reordena (cada parte é o mesmo talhão) */
@@ -4935,24 +5027,209 @@ function pivPrende(k, r) {
 }
 function salvarPivoEd() {
   const m = S.mapa.map, c = m.getCenter(), cen = [+c.lat.toFixed(6), +c.lng.toFixed(6)], partes = partesEd(cen, 6), quem = usuario(), agora = new Date().toISOString(), mot = (($('#pf-mot') || {}).value || '').trim();
+  const segue = segueDoPivo(PF.id); /* v0.6.17 · revisor 6: lido antes de o pivô mudar */
   DB.col('pivos').update(PF.id, { centro: cen, raioM: PF.raio, editadoEm: agora, editadoPor: quem }, 'Pivô ' + PF.nome);
   let n = 0;
   partes.forEach((s, k) => { const t = D.talhoes.find(x => x.id === PF.setIds[k]); if (!t) return; const poly = s.poly.map(p => [+p[0].toFixed(6), +p[1].toFixed(6)]), geo = Geo.codifica(poly); if (geo === t.geo) return; n++;
     const hist = (Array.isArray(t.geoHist) ? t.geoHist : []).concat([Edita.registro(t, quem, mot)]);
     DB.col('talhoes').update(t.id, { geo, geoP: 6, geoHa: +Geo.areaHa(poly).toFixed(2), geoFonte: 'pivo', geoEm: agora, geoPor: quem, pivoGeo: { pivoId: PF.id, rumo0: Math.round(s.rumo0 * 10) / 10, rumo1: Math.round(s.rumo1 * 10) / 10 }, geoHist: hist }, 'Lugar do ' + t.codigo); });
+  n += refazSegue(segue, PF.id, { centro: cen, raioM: PF.raio }, quem, agora, mot); /* os talhões que seguem a borda vão junto */
+  pivExtrasSalva(quem, agora); /* v0.6.18: estradas nas divisas e hectares do contrato */
   PF.mexeu = false; S.stack[S.stack.length - 1].guard = null; S.stack.pop(); mostrar(-1);
-  const temRua = PF.setIds.some(id => { const t = D.talhoes.find(x => x.id === id); return t && Array.isArray(t.geoRuas) && t.geoRuas.length; });
-  toast('Pivô ' + PF.nome + ' salvo' + (n ? ': ' + n + (n === 1 ? ' área redesenhada' : ' áreas redesenhadas') : '') + (n && temRua ? '. Confira as ruas sem cultivo: o desenho mudou' : '')); /* revisor I5 */
+  const pvR = pivo(PF.id), temRua = (pvR && Array.isArray(pvR.ruas) && pvR.ruas.length) || PF.setIds.some(id => { const t = D.talhoes.find(x => x.id === id); return t && Array.isArray(t.geoRuas) && t.geoRuas.length; }); /* v0.6.18 · revisor 10: as estradas do pivô também */
+  toast((/^piv[ôo]/i.test(PF.nome) ? '' : 'Pivô ') + PF.nome + ' salvo' + (n ? ': ' + n + (n === 1 ? ' área redesenhada' : ' áreas redesenhadas') : '') + (n && temRua ? '. Confira as ruas sem cultivo: o desenho mudou' : '')); /* revisor I5 */
 }
 function pivEdHTML() {
   return '<div class="tela" data-s="piv">' + topo('Editar o ' + PF.nome, 'Arraste o mapa para mudar o centro') + '<div class="form larg"><div style="position:relative;height:260px;border-radius:var(--r);overflow:hidden;border:1px solid var(--abd);flex:none" id="pvbox"><div id="pvmap" style="position:absolute;inset:0"></div><div class="mira" style="pointer-events:none"><i></i></div></div>' +
     '<p class="dica">' + (PF.livres ? 'As áreas deste pivô têm espaço entre elas: aqui mudam o centro e o raio. O ângulo de cada área muda em Editar o desenho.' : PF.n < 2 ? 'Mude o centro (movendo o mapa) e o raio.' : 'Arraste as alças da borda para mudar as divisas: as duas áreas vizinhas mudam juntas.') + '</p>' +
     '<button class="btn" data-act="usaGps">' + ico('gps') + 'Usar minha posição como centro</button><label class="fld"><span>Nome do pivô</span><input class="inp" id="pf-n" value="' + esc(PF.nome) + '" disabled></label><div id="pf-av"></div><label class="fld"><span>Raio (metros)</span><input class="inp" id="pf-r" inputmode="numeric" value="' + PF.raio + '"></label>' +
-    '<div class="kv" id="pf-kv"></div>' + motivoHTML('pf-mot', '') + '</div><div class="rodape"><button class="btn" data-act="back">Cancelar</button><button class="btn pr" id="pf-sv" data-act="salvaPiv">' + ico('check') + 'Salvar pivô</button></div><div class="sheet" id="sh"></div></div>';
+    '<div class="kv" id="pf-kv"></div>' + pivExtrasHTML() + motivoHTML('pf-mot', '') + '</div><div class="rodape"><button class="btn" data-act="back">Cancelar</button><button class="btn pr" id="pf-sv" data-act="salvaPiv">' + ico('check') + 'Salvar pivô</button></div><div class="sheet" id="sh"></div></div>';
 }
 /* sair da edição do pivô sem salvar pergunta antes */
 function pivGuarda() {
   S.stack[S.stack.length - 1].guard = () => { if (!PF.mexeu) return false; sheet('sh', '<div class="grip"></div><div class="sh-h"><h2>Descartar o que você mudou?</h2></div><div class="sh-b"><div style="color:var(--atx2)">O novo desenho do ' + esc(PF.nome) + ' ainda não foi salvo.</div></div><div class="sh-f"><div class="lin"><button class="btn" data-act="fecha">Continuar editando</button><button class="btn cr" data-act="descarta">Descartar</button></div></div>'); return true; };
+}
+
+/* ===== telas13.js ===== */
+/* Monitoramento · telas13.js — v0.6.17 · lado em curva (a "calcinha", ITEM 400) e o mesmo número no Revisar e no detalhe (ITEM 406).
+   - modo "Lado em curva": puxar a alça do meio curva o lado (arco que passa pelos dois cantos e pelo ponto puxado);
+     tocar na alça abre a escolha: acompanhar a borda de um pivô perto (afastado pela largura da estrada, 6 m de padrão) ou deixar reto;
+   - os cantos ficam em TF.cant e as curvas em TF.arcos (lado i = do canto i ao i+1); o contorno completo é formaTF();
+   - gravado: geo = contorno completo (o resto do app não muda), geoCantos = cantos, geoArcos = lista das curvas.
+   - Revisar, mapa e detalhe usam a mesma conta (formaGravar): mesmos hectares e mesma diferença. */
+const ESTRADA_M = 6; /* regra 13: estrada de 6 m quando ninguém disse outra */
+const r6 = p => [+p[0].toFixed(6), +p[1].toFixed(6)];
+/* o contorno que vale agora: no setor de pivô, o próprio setor; nos cantos, os cantos mais as curvas */
+const formaTF = () => (TF.modo === 'setor' || TF.alvo !== 'talhao' || !TF.arcos || !Object.keys(TF.arcos).length ? TF.cant : Edita.expande(TF.cant, TF.arcos, pivo));
+/* o que vai ser gravado (o Revisar mostra exatamente isto) */
+function formaGravar() {
+  let P = TF.modo === 'setor' || TF.alvo !== 'talhao' || !TF.arcos || !Object.keys(TF.arcos).length ? TF.cant : Edita.expande(TF.cant.map(r6), TF.arcos, pivo); /* a curva sai dos cantos já arredondados: reabrir dá o mesmo desenho */
+  if (TF.modo === 'setor') { const pv = pivo(TF.pivoId), R = pv && (pv.raioM || pv.raio); if (pv && R) P = Geo.setor(pv.centro, R, TF.r0, TF.r1); } /* gravado a cada 6°, como antes */
+  const poly = P.map(r6), outR = (TF.outros || []).map(r => r.map(r6));
+  const ha = poly.length > 2 ? +(outR.length ? Geo.areaHaAneis([poly].concat(outR)) : Geo.areaHa(poly)).toFixed(2) : 0;
+  return { poly, outR, ha };
+}
+/* abrir para editar: os cantos e as curvas guardados, se ainda batem com o desenho gravado (outro aparelho pode ter mudado só o geo) */
+function arcosLe(t) {
+  if (!t || !t.geo || !t.geoCantos || !Array.isArray(t.geoArcos) || !t.geoArcos.length) return null;
+  try {
+    const cant = Geo.decodifica(t.geoCantos)[0], arcos = Edita.arcosDe(t.geoArcos); if (!cant || cant.length < 3) return null;
+    const ex = Edita.expande(cant, arcos, pivo).map(r6), g = Geo.decodifica(t.geo)[0];
+    if (!g || g.length !== ex.length || ex.some((q, i) => Geo.dist(q, g[i]) > 0.05)) return null; /* o desenho mudou por fora: abre só com os cantos, como antes */
+    return { cant, arcos };
+  } catch (e) { return null; }
+}
+const mTxt = v => String(Math.round(v * 10) / 10).replace('.', ','); /* revisor 9: 2,5 m continua 2,5 */
+const podeCurva = () => TF.alvo === 'talhao' && !soPonto();
+/* pivôs perto de um lado: a borda a até 80 m do meio do lado, o mais perto primeiro (revisor 7: longe demais arrastava os cantos) */
+function pivosPerto(A, B) {
+  const m = Edita.meio(A, B);
+  return D.pivos.filter(p => p && p.centro && (p.raioM || p.raio)).map(p => ({ p, d: Math.abs(Geo.dist(p.centro, m) - (p.raioM || p.raio)) })).filter(x => x.d <= 80).sort((a, b) => a.d - b.d).slice(0, 3).map(x => x.p);
+}
+/* um canto vizinho de um lado que segue o pivô fica em cima do círculo */
+function prendeCantoPivo(i) {
+  const n = TF.cant.length, A = TF.arcos || {};
+  [A[i], A[(i - 1 + n) % n]].forEach((a, k) => { if (!a || a.tipo !== 'pivo') return; const pv = pivo(a.pivoId); if (!pv) return; const j = k === 0 ? (i + 1) % n : (i - 1 + n) % n, rho = Edita.rhoPivo(pv, TF.cant[i], TF.cant[j], +a.folga || 0, a.fora); TF.cant[i] = Edita.prendeCirc(TF.cant[i], pv.centro, rho); });
+}
+/* mover e girar levam a curva junto: o lado que seguia o pivô vira curva livre com o mesmo formato */
+function soltaArcosPivo() {
+  const n = TF.cant.length, A = TF.arcos || {}; let soltou = false;
+  Object.keys(A).forEach(s => { const i = +s, a = A[s]; if (a.tipo !== 'pivo') return; A[s] = Edita.soltaPivo(TF.cant[i], TF.cant[(i + 1) % n], a, pivo); soltou = true; });
+  if (soltou && !TF.avisouSolta) { TF.avisouSolta = true; toast('O lado deixou de seguir o pivô e agora anda junto com a área'); }
+}
+/* alças do meio no modo "Lado em curva": puxar curva o lado; tocar abre a escolha */
+function alcasCurva(m) {
+  const P = TF.cant, n = P.length; if (n < 3 || TF.modo !== 'curva' || !podeCurva()) return;
+  if (n > 80) { if (!TF.avisou80) { TF.avisou80 = true; toast('Este desenho tem ' + n + ' cantos: as alças aparecem até 80. Use Mover e Girar, ou marque de novo'); } return; } /* revisor 13 */
+  const mp = m.map, px = q => mp.latLngToContainerPoint(q); TF.arcos = TF.arcos || {};
+  /* a borda dos pivôs perto, para ver o que o lado vai acompanhar */
+  const cc = Edita.centro(P); D.pivos.forEach(pv => { const R = pv && (pv.raioM || pv.raio); if (pv && pv.centro && R && Geo.dist(pv.centro, cc) - R < 600) L.circle(pv.centro, { radius: R, color: '#fff', weight: 1.4, fill: false, dashArray: '4 5', interactive: false }).addTo(m.grupo); });
+  for (let i = 0; i < n; i++) {
+    const A = P[i], B = P[(i + 1) % n], a = px(A), b = px(B); if (Math.hypot(a.x - b.x, a.y - b.y) < 60) continue; /* lado curto: a alça cobriria os cantos */
+    const mk = L.marker(Edita.meioLado(A, B, TF.arcos[i], pivo), { icon: L.divIcon({ className: 'mon-meio cv', html: '<i></i>', iconSize: [44, 44], iconAnchor: [22, 22] }), draggable: true, keyboard: false, autoPan: false, title: 'Arraste para curvar este lado. Toque para mais escolhas' }).addTo(m.grupo);
+    let vivo = false; semSel(mk);
+    mk.on('dragstart', () => { fotoTF(); vivo = true; });
+    mk.on('drag', () => { if (!vivo) return; const q = mk.getLatLng(), f = Edita.fDe3(TF.cant[i], TF.cant[(i + 1) % n], [q.lat, q.lng]); if (Math.abs(f) < 0.01) delete TF.arcos[i]; else TF.arcos[i] = { tipo: 'livre', f: Math.round(f * 1e5) / 1e5 }; TF.mexeu = true; const F = formaTF(); contornoTF(F); const av = $('#dcruz'); if (av) escondeSuave(av, !Edita.cruza(F)); }); /* revisor 11: uma conta só por movimento */
+    mk.on('dragend', () => { vivo = false; desenhoRender(); });
+    mk.on('click', () => arcoOp(i));
+  }
+}
+/* crítico 3: o lado escolhido fica realçado e à vista enquanto a escolha está aberta */
+function ladoMarca(i) {
+  const m = S.mapa; if (!m) return; m.grupo.eachLayer(l => { if (l.options && l.options._lsel) m.grupo.removeLayer(l); }); if (i == null) return;
+  const n = TF.cant.length, A = TF.cant[i], B = TF.cant[(i + 1) % n], a = (TF.arcos || {})[i], pts = [A].concat(a ? Edita.expande([A, B, B], { 0: a }, pivo).slice(1, -1) : []).concat([B]);
+  L.polyline(pts, { color: '#fff', weight: 6, opacity: .95, interactive: false, _lsel: 1 }).addTo(m.grupo);
+  const mp = m.map, sz = mp.getSize(), q = mp.latLngToContainerPoint(Edita.meioLado(A, B, a, pivo)); if (q.y > sz.y * 0.42) mp.panBy([0, q.y - sz.y * 0.3], { animate: !REDUZ_MOV(), duration: .25 });
+}
+/* o detalhe e o Revisar dizem quando um lado segue um pivô */
+function segueTxt(lista, n) { const a = (Array.isArray(lista) ? lista : []).find(x => x && x.tipo === 'pivo'); return a && n ? '; lado ' + (a.lado + 1) + '–' + ((a.lado + 1) % n + 1) + ' segue a borda do ' + pivoNome(a.pivoId) : ''; }
+/* escolha do lado: seguir um pivô perto (com a largura da estrada) ou deixar reto */
+function arcoOp(i) {
+  const n = TF.cant.length, A = TF.cant[i], B = TF.cant[(i + 1) % n], a = (TF.arcos || {})[i], pv = pivosPerto(A, B), larg = a && a.tipo === 'pivo' ? +a.folga || 0 : TF.arcoLarg != null ? TF.arcoLarg : ESTRADA_M; TF.ladoSel = i;
+  const txt = a ? (a.tipo === 'pivo' ? 'Este lado segue a borda do ' + esc(pivoNome(a.pivoId)) + ', a ' + mTxt(+a.folga || 0) + ' m.' : 'Este lado está em curva. Puxe a bolinha do meio para mudar a curva.') : 'Puxe a bolinha do meio para curvar este lado, ou faça ele acompanhar a borda de um pivô.';
+  sheet('sh', '<div class="grip"></div><div class="sh-h"><h2>Lado entre os cantos ' + (i + 1) + ' e ' + ((i + 1) % n + 1) + '</h2></div><div class="sh-b"><div style="color:var(--atx2)">' + txt + '</div>' +
+    (pv.length ? '<label class="fld"><span>Estrada até a borda do pivô (m)</span><input class="inp" id="arco-larg" inputmode="decimal" value="' + esc(mTxt(larg)) + '" autocomplete="off"></label>' + pv.map(p => '<button class="btn" data-act="arcoPivo" data-v="' + esc(p.id) + '" style="width:100%">' + ico('pivo') + 'Acompanhar o ' + esc(p.nome) + '</button>').join('')
+      : '<div class="aviso D">Nenhum pivô perto deste lado (até 250 m da borda).</div>') + '</div>' +
+    '<div class="sh-f"><div class="lin">' + (a ? '<button class="btn" data-act="arcoReto" style="flex:1">' + ico('retang') + 'Deixar reto</button>' : '') + '<button class="btn" data-act="fecha" style="flex:1">Fechar</button></div></div>', () => ladoMarca(null)); /* crítico 9: só aparece quando o lado é curvo */
+  ladoMarca(i);
+  const el = $('#arco-larg'); if (el) el.onchange = () => { const v = numBR(el.value); if (v >= 0 && v <= 100) TF.arcoLarg = v; };
+}
+function arcoPivoAplica(pivoId) {
+  const i = TF.ladoSel, n = TF.cant.length, pv = pivo(pivoId); if (i == null || !pv) return;
+  const el = $('#arco-larg'), v = el ? numBR(el.value) : NaN; if (el && !(v >= 0 && v <= 100)) { toast('Largura da estrada: use de 0 a 100 m'); return; }
+  const folga = el ? v : ESTRADA_M; TF.arcoLarg = folga;
+  fotoTF(); TF.arcos = TF.arcos || {}; const j = (i + 1) % n, R = pv.raioM || pv.raio, fora = Geo.dist(pv.centro, Edita.centro(TF.cant)) >= R; /* revisor 4: o lado da estrada é o lado onde fica o talhão */
+  const sent = Math.sign(Edita.giroPivo(pv.centro, TF.cant[i], TF.cant[j]).dl) || 1; TF.arcos[i] = { tipo: 'pivo', pivoId: pv.id, folga, fora, sent }; /* revisor 10: o sentido fica guardado */
+  const rho = Edita.rhoPivo(pv, TF.cant[i], TF.cant[j], folga, fora), Ai = Edita.prendeCirc(TF.cant[i], pv.centro, rho), Bj = Edita.prendeCirc(TF.cant[j], pv.centro, rho), anda = Math.max(Geo.dist(Ai, TF.cant[i]), Geo.dist(Bj, TF.cant[j])); TF.cant[i] = Ai; TF.cant[j] = Bj;
+  if (anda >= 15) toast('Os cantos ' + (i + 1) + ' e ' + (j + 1) + ' andaram até ' + Math.round(anda) + ' m para seguir o pivô. Para voltar, toque em Desfazer.'); /* revisor 7 */
+  TF.mexeu = true; TF.ladoSel = null; if (layers.length) layers.pop()(); desenhoRender();
+}
+function arcoRetoAplica() { const i = TF.ladoSel; if (i == null || !TF.arcos || !TF.arcos[i]) return; fotoTF(); delete TF.arcos[i]; TF.mexeu = true; TF.ladoSel = null; if (layers.length) layers.pop()(); desenhoRender(); }
+/* revisor 6 · quem segue a borda de um pivô (lido ANTES de o pivô mudar) */
+function segueDoPivo(id) { return D.talhoes.filter(t => t.geoCantos && Array.isArray(t.geoArcos) && t.geoArcos.some(a => a && a.tipo === 'pivo' && a.pivoId === id)).map(t => ({ t, ac: arcosLe(t) })).filter(x => x.ac); }
+/* depois de editar o pivô: os lados que o seguem vão para a borda nova e o desenho é regravado (com o histórico) */
+function refazSegue(lista, id, novo, quem, agora, mot) {
+  const pivDe = k => (k === id ? novo : pivo(k)); let n = 0;
+  lista.forEach(({ t, ac }) => {
+    const cant = ac.cant.map(q => q.slice()), m = cant.length;
+    Object.keys(ac.arcos).forEach(s => { const i = +s, a = ac.arcos[s]; if (a.tipo !== 'pivo' || a.pivoId !== id) return; const j = (i + 1) % m, rho = Edita.rhoPivo(novo, cant[i], cant[j], +a.folga || 0, a.fora); cant[i] = Edita.prendeCirc(cant[i], novo.centro, rho); cant[j] = Edita.prendeCirc(cant[j], novo.centro, rho); });
+    const c6 = cant.map(r6), poly = Edita.expande(c6, ac.arcos, pivDe).map(r6), outR = Geo.decodifica(t.geo).slice(1), geo = Geo.codifica(outR.length ? [poly].concat(outR) : poly); if (geo === t.geo) return; n++;
+    DB.col('talhoes').update(t.id, { geo, geoP: 6, geoHa: +(outR.length ? Geo.areaHaAneis([poly].concat(outR)) : Geo.areaHa(poly)).toFixed(2), geoEm: agora, geoPor: quem, geoCantos: Geo.codifica(c6), geoArcos: Edita.arcosLista(ac.arcos), geoHist: (Array.isArray(t.geoHist) ? t.geoHist : []).concat([Edita.registro(t, quem, mot)]) }, 'Lugar do ' + t.codigo);
+  });
+  return n;
+}
+
+/* ===== telas14.js ===== */
+/* Monitoramento · telas14.js — v0.6.18 · hectares do contrato e estradas no pivô (pedido do ITEM 403; respostas do Elias de 29/11, 21h38).
+   No editor do pivô inteiro:
+   - "Estradas nas divisas": liga e desliga; ao ligar, 6 m (regra 13), editável; gravado no pivô (divisaM) com histórico (divisaHist, regra 16);
+   - hectares do contrato de cada área: começam com os hectares do documento do talhão (cadastro do EFCwork, que NÃO é alterado,
+     regra 11 · revisor 2); o que for digitado fica guardado no pivô (contratoHa, com histórico contratoHist);
+   - "Ajustar as divisas aos contratos": o raio e o centro ficam; as divisas andam até cada área cultivada (sem as estradas e o centro)
+     bater o contrato. Se os contratos não somam o que o pivô tem, divide na proporção e diz quanto falta ou sobra.
+   As estradas livres do pivô são riscadas no "Sem cultivo" de qualquer setor (telas8: "A rua vale para o pivô inteiro"). */
+const r6p = p => [+p[0].toFixed(6), +p[1].toFixed(6)];
+/* hectares cultivados de uma parte do pivô em edição: a mesma conta da área gravada (setor a cada 6°, como é salvo) */
+function haCultParte(cen, r0, r1, k) {
+  const pv = pivo(PF.id), t = D.talhoes.find(x => x.id === PF.setIds[k]), R = PF.raio || 1, poly = Geo.setor(cen, R, r0, r1).map(r6p), haDes = +Geo.areaHa(poly).toFixed(2);
+  const ruas = (t ? Cultivo.ruasDe(t) : []).concat(Cultivo.ruasDoPivo(pv), PF.divM > 0 ? Cultivo.divisas(cen, R, r0, r1, PF.divM) : []); /* revisor 4: a mesma regra da área gravada */
+  const cn = pv && +pv.centroM > 0 ? { c: cen, r: +pv.centroM } : null; if (!ruas.length && !cn) return haDes;
+  const u = Cultivo.util([poly], ruas, cn); return u && u.m2.desenho > 0 ? haDes * u.m2.util / u.m2.desenho : haDes;
+}
+/* o que entra no editor do pivô além do centro, do raio e das divisas */
+function pivExtrasCarrega(pv, ss) { Object.assign(PF, { divM: +pv.divisaM > 0 ? +pv.divisaM : 0, divM0: +pv.divisaM > 0 ? +pv.divisaM : 0, divLarg: +pv.divisaM > 0 ? +pv.divisaM : ESTRADA_M, cont: ss.map(s => { const c = pv.contratoHa && +pv.contratoHa[s.id]; return c > 0 ? c : +s.hectares > 0 ? +s.hectares : ''; }), cont0: ss.map(s => { const c = pv.contratoHa && +pv.contratoHa[s.id]; return c > 0 ? c : +s.hectares || 0; }), ajTxt: '', divRuim: false }); }
+const pivContNum = k => { const el = $('#pf-h' + k); return el ? numBR(el.value) : +PF.cont[k] || NaN; };
+function pivExtrasHTML() {
+  if (!PF.id) return '';
+  const on = PF.divM > 0, cods = PF.cods || [];
+  return '<div class="lin" style="align-items:flex-end"><div class="fld" style="flex:1"><span>Estradas nas divisas</span><button class="btn" data-act="pfDiv" aria-pressed="' + on + '">' + ico(on ? 'check' : 'retang') + (on ? 'Com estrada' : 'Sem estrada') + '</button></div>' + /* o botão e o campo na mesma linha */
+    '<label class="fld" id="pf-dlw" style="flex:1' + (on ? '' : ';visibility:hidden') + '"><span>Largura (m)</span><input class="inp" id="pf-dl" inputmode="decimal" aria-label="Largura da estrada nas divisas (m)" value="' + esc(String(Math.round((on ? PF.divM : PF.divLarg) * 10) / 10).replace('.', ',')) + '"></label></div>' +
+    '<div class="fld"><span>Hectares do contrato</span><div class="pf-cont">' + PF.setIds.map((_, k) => '<label class="fld"><span>' + esc(cods[k] || letra(k)) + '</span><input class="inp" id="pf-h' + k + '" inputmode="decimal" value="' + esc(PF.cont[k] === '' ? '' : String(PF.cont[k]).replace('.', ',')) + '"></label>').join('') + '</div></div>' +
+    (PF.livres || PF.setIds.length < 2 ? '<p class="dica">' + (PF.livres ? 'Com espaço entre as áreas, as divisas não andam sozinhas: ajuste cada área em Editar o desenho.' : 'Com uma área só, não há divisa para ajustar.') + '</p>'
+      : '<button class="btn" data-act="pfAjusta" style="width:100%">' + ico('pivo') + 'Ajustar as divisas aos contratos</button>') + '<div id="pf-aj" aria-live="polite">' + (PF.ajTxt || '') + '</div>';
+}
+/* liga os campos novos (chamado depois de montar a tela) */
+function pivExtrasLiga() {
+  const dl = $('#pf-dl'); if (dl) dl.oninput = () => { const v = numBR(dl.value); PF.ajTxt = ''; PF.mexeu = true; if (v >= 2 && v <= 50) { PF.divRuim = false; PF.divM = Math.round(v * 10) / 10; PF.divLarg = PF.divM; } else PF.divRuim = true; prevPiv(); }; /* revisor 3: fora de 2 a 50 m avisa e não deixa salvar */
+  PF.setIds.forEach((_, k) => { const el = $('#pf-h' + k); if (el) el.oninput = () => { const v = numBR(el.value); PF.cont[k] = v > 0 ? v : ''; PF.mexeu = true; PF.ajTxt = ''; desenhaKvPiv(partesEd(PF.cen)); }; }); /* revisor 1: o Salvar segue as mesmas condições de antes (raio, divisas) */
+}
+function pivDivAlterna() {
+  PF.divM = PF.divM > 0 ? 0 : PF.divLarg || ESTRADA_M; PF.mexeu = true; PF.divRuim = false; PF.ajTxt = ''; const b = $('[data-act=pfDiv]'), w = $('#pf-dlw'), dl = $('#pf-dl');
+  if (b) { b.setAttribute('aria-pressed', String(PF.divM > 0)); b.innerHTML = ico(PF.divM > 0 ? 'check' : 'retang') + (PF.divM > 0 ? 'Com estrada' : 'Sem estrada'); }
+  if (w) w.style.visibility = PF.divM > 0 ? '' : 'hidden'; if (dl && PF.divM > 0) dl.value = String(PF.divM).replace('.', ','); prevPiv();
+}
+/* as divisas andam até cada área cultivada bater o contrato (raio e centro fixos). A primeira divisa fica onde está. */
+function pivAjusta() {
+  const n = PF.setIds.length, aviso = t => { PF.ajTxt = t; const el = $('#pf-aj'); if (el) { el.innerHTML = t; entra(el.firstChild || el); } };
+  if (PF.livres || n < 2) return;
+  const alvo = PF.setIds.map((_, k) => pivContNum(k)); if (alvo.some(a => !(a > 0))) { aviso('<div class="aviso D">Digite os hectares do contrato de todas as áreas.</div>'); return; }
+  const c = S.mapa.map.getCenter(), cen = [c.lat, c.lng], ini = PF.cortes[0], soma = alvo.reduce((s, a) => s + a, 0);
+  const cap = partesEd(cen, 6).reduce((s, q, k) => s + haCultParte(cen, q.rumo0, q.rumo0 + (q.rumo1 - q.rumo0), k), 0);
+  const f = cap / soma, meta = alvo.map(a => a * f), novos = [ini]; let cur = ini;
+  for (let k = 0; k < n - 1; k++) {
+    let lo = 5, hi = 360 - (cur - ini) - 5 * (n - 1 - k);
+    for (let it = 0; it < 32 && hi - lo > 0.02; it++) { const md = (lo + hi) / 2; if (haCultParte(cen, cur, cur + md, k) < meta[k]) lo = md; else hi = md; }
+    cur = Math.round((cur + (lo + hi) / 2) * 10) / 10; novos.push(((cur % 360) + 360) % 360);
+  }
+  PF.cortes = novos; PF.mexeu = true; prevPiv();
+  const dif = Math.abs(cap - soma), pc = virg(Math.abs(1 - f) * 100, 1);
+  aviso(Math.abs(cap - soma) <= 0.05 ? '<div class="aviso C">Divisas ajustadas: cada área bate o contrato.</div>'
+    : f < 1 ? '<div class="aviso D">Divisas ajustadas, mas os contratos não cabem: somam ' + virg(soma, 2) + ' ha e o pivô tem ' + virg(cap, 2) + ' ha cultiváveis (faltam ' + virg(dif, 2) + ' ha). Cada área ficou ' + pc + '% abaixo do contrato.</div>'
+      : '<div class="aviso D">Divisas ajustadas: os contratos somam ' + virg(soma, 2) + ' ha e o pivô tem ' + virg(cap, 2) + ' ha cultiváveis (sobram ' + virg(dif, 2) + ' ha). Cada área ficou ' + pc + '% acima do contrato.</div>');
+}
+/* gravar: a largura das estradas nas divisas (com histórico) e os hectares do contrato que mudaram */
+function pivExtrasSalva(quem, agora) {
+  const pv = pivo(PF.id); if (!pv) return;
+  if (PF.divM !== PF.divM0) Promise.resolve(DB.col('pivos').update(PF.id, { divisaM: PF.divM || 0, divisaHist: (Array.isArray(pv.divisaHist) ? pv.divisaHist : []).concat([{ em: agora, quem, antes: PF.divM0 || 0, depois: PF.divM || 0 }]) }, 'Estradas do ' + PF.nome)).catch(() => toast('Não deu para salvar as estradas nas divisas'));
+  const novo = {}, antes = {}; let mudou = false;
+  PF.setIds.forEach((id, k) => { const v = pivContNum(k), a = +PF.cont0[k] || 0; if (v > 0 && v <= 10000) { novo[id] = Math.round(v * 100) / 100; if (Math.abs(novo[id] - a) > 1e-9) mudou = true; } if (a > 0) antes[id] = a; });
+  if (mudou) Promise.resolve(DB.col('pivos').update(PF.id, { contratoHa: Object.assign({}, pv.contratoHa || {}, novo), contratoHist: (Array.isArray(pv.contratoHist) ? pv.contratoHist : []).concat([{ em: agora, quem, antes, depois: novo }]) }, 'Contratos do ' + PF.nome)).catch(() => toast('Não deu para salvar os hectares do contrato'));
+}
+/* as partes sem cultivo de cada área no mapa do editor (estradas e centro), escuras por cima */
+function pivSemCultDesenha(m, cen, partes) {
+  if (!PF.id) return; const pv = pivo(PF.id); if (!pv) return; const R = PF.raio || 1;
+  partes.forEach((q, k) => { const t = D.talhoes.find(x => x.id === PF.setIds[k]), ruas = (t ? Cultivo.ruasDe(t) : []).concat(Cultivo.ruasDoPivo(pv), PF.divM > 0 ? Cultivo.divisas(cen, R, q.rumo0, q.rumo1, PF.divM) : []), cn = +pv.centroM > 0 ? { c: cen, r: +pv.centroM } : null;
+    if (!ruas.length && !cn) return; const u = Cultivo.util([q.poly], ruas, cn); (u ? u.fora : []).forEach(f => L.polygon(f, { color: '#fff', weight: 1, dashArray: '3 4', fillColor: '#2b2a25', fillOpacity: .62, interactive: false }).addTo(m.grupo)); });
 }
 
 /* ===== copia.js ===== */
@@ -5353,18 +5630,20 @@ document.addEventListener('click', e => {
   if (a === 'talSem') { go('semc', { id: v }); return; } /* v0.6.12 */
   if (a === 'scDesfaz') { scDesfaz(); return; } if (a === 'scApaga') { scApaga(); return; } if (a === 'scNova') { scNova(); return; } if (a === 'scSalva') { scSalva(); return; }
   if (a === 'talMarca') { go('tal', { id: v }); return; }
+  if (a === 'arcoPivo') { arcoPivoAplica(v); return; } if (a === 'arcoReto') { if (!t.classList.contains('des')) arcoRetoAplica(); return; } /* v0.6.17 · lado em curva */
   if (a === 'pivEdita') { go('piv', { id: v }); return; } if (a === 'cantoApaga') { if (!t.classList.contains('des')) cantoApaga(); return; } /* v0.6.16 */
   if (a === 'impSel') { voltar(); usaImportado(+v); return; }
   if (a === 'usaGps') { if (!navigator.geolocation) { toast('Este aparelho não tem GPS'); return; } navigator.geolocation.getCurrentPosition(p => { S.mapa.map.setView([p.coords.latitude, p.coords.longitude], 16); }, () => toast('Sem GPS agora'), { enableHighAccuracy: true, timeout: 15000 }); return; }
   if (a === 'salvaPiv') { if (t.classList.contains('des')) return; salvarPivo(); return; }
+  if (a === 'pfDiv') { pivDivAlterna(); return; } if (a === 'pfAjusta') { pivAjusta(); return; } /* v0.6.18 */
   if (a === 'tprox') {
     if (TF.passo === 0 && ehEst()) { fazLeDados(); const er = fazVal(); if (er) { $('#t-av').innerHTML = '<div class="aviso D">' + esc(er) + '</div>'; return; } }
     else if (TF.passo === 0) { tLeDados(); const er = tVal(); if (er) { $('#t-av').innerHTML = '<div class="aviso D">' + esc(er) + '</div>'; return; } }
     if (TF.passo === 1 && (TF.cant.length < minPontos() || cruzaTF())) return; /* v0.6.16: lados cruzados não seguem */ if (TF.andando) caminhar(); TF.passo++; tPasso(); return;
   }
   if (a === 'tant') { if (TF.andando) caminhar(); TF.passo--; tPasso(); return; }
-  if (a === 'desfaz') { if (TF.modo !== 'andar' && TF.pilha && TF.pilha.length) desfazTF(); else if (TF.cant.length) { TF.cant.pop(); TF.mexeu = true; } desenhoRender(); return; } /* v0.6.16: desfaz a última mudança (canto, meio, apagar, mover, girar) */
-  if (a === 'marcaC') { if (TF.modo === 'andar') { caminhar(); return; } if (TF.modo === 'arquivo') { $('#tarq').click(); return; } const c = S.mapa.map.getCenter(); fotoTF(); TF.cant.push([c.lat, c.lng]); TF.mexeu = true; if (soPonto()) TF.fonte = 'cantos'; desenhoRender(); return; }
+  if (a === 'desfaz') { if (TF.modo !== 'andar' && TF.pilha && TF.pilha.length) desfazTF(); else if (TF.cant.length) { TF.arcos = Edita.arcosApaga(TF.arcos, TF.cant.length - 1, TF.cant.length); TF.cant.pop(); TF.mexeu = true; } /* revisor 3: as curvas acompanham */ desenhoRender(); return; } /* v0.6.16: desfaz a última mudança (canto, meio, apagar, mover, girar) */
+  if (a === 'marcaC') { if (TF.modo === 'andar') { caminhar(); return; } if (TF.modo === 'arquivo') { $('#tarq').click(); return; } const c = S.mapa.map.getCenter(); fotoTF(); TF.arcos = Edita.arcosInsere(TF.arcos, TF.cant.length); TF.cant.push([c.lat, c.lng]); /* v0.6.17 · revisor 1 */ TF.mexeu = true; if (soPonto()) TF.fonte = 'cantos'; desenhoRender(); return; }
   if (a === 'salvaTal') { if (ehEst()) salvarEstrutura(); else salvarTalhao(); return; }
   /* v0.6.7 · Fazenda */
   if (a === 'fzAb') { fazEscolhe(v); return; }
