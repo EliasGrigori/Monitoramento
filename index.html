@@ -1124,7 +1124,7 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 
 /* ===== versao.js ===== */
 /* Monitoramento · versão do módulo (o montar.py lê esta linha e carimba o cache do sw.js). */
-const VERSAO = '0.6.24';
+const VERSAO = '0.6.25';
 
 /* ===== icones.js ===== */
 /* Monitoramento · icones.js — ícones do módulo (traço de 24 px, cor herdada) e atalhos. Os 4 estádios têm ícone próprio. Prefixo: ico/P. */
@@ -2290,8 +2290,8 @@ const Dados = (function () {
           const q = entra(rot || nome, p, { op: 'set', col: nome, id: id, doc: limpa(o) }); q.docId = id; q.gravado = g.then(() => id); return q;
         },
         update(id, patch, rot) {
-          const p = carrega(nome).then(() => { const x = mem[nome].find(y => y.id === id); if (!x) throw new Error('não encontrado: ' + id); Object.assign(x, limpa(patch)); avisa(nome); return salva(nome); }).then(confirma);
-          return entra(rot || nome, p, { op: 'update', col: nome, id: id, doc: limpa(patch) });
+          const g = carrega(nome).then(() => { const x = mem[nome].find(y => y.id === id); if (!x) throw new Error('não encontrado: ' + id); Object.assign(x, limpa(patch)); avisa(nome); return salva(nome); }), p = g.then(confirma);
+          const q = entra(rot || nome, p, { op: 'update', col: nome, id: id, doc: limpa(patch) }); q.gravado = g.then(() => id); /* v0.6.25: ficou no aparelho (como no set) */ return q;
         },
         remove(id) { tiraCarga(nome, id); return carrega(nome).then(() => { mem[nome] = mem[nome].filter(x => x.id !== id); avisa(nome); return salva(nome); }); },
         get(id) { return carrega(nome).then(() => { const x = mem[nome].find(y => y.id === id); return x ? limpa(x) : null; }); },
@@ -3809,7 +3809,7 @@ function salvarNota() {
 /* ===== telas3.js ===== */
 /* Monitoramento · telas3.js — Mais, Sincronização, Novo pivô, Novo talhão (3 passos), Pontos fixos, Pragas. */
 const MAIS = [['tals', 'retang', 'Talhões', 'Cadastro, lugar no mapa e hectares'], ['piv', 'pivo', 'Novo pivô', 'Centro, raio e as áreas de cada um, no lugar real'], ['pfx', 'pino', 'Pontos fixos', 'Pluviômetro e pontos genéricos no mapa'], ['prg', 'praga', 'Pragas', 'Cadastro e limites dos indicadores'], ['faz', 'fazenda', 'Fazenda', 'Contorno da fazenda e estruturas (sede, poço...)'], ['amos', 'amostra', 'Amostragem', 'Pontos por área e distância entre eles'], ['sync', 'sync', 'Sincronização', 'Fila de envio e conexão']];
-T.mais = () => '<div class="tela" data-s="mais">' + topoRaiz('Mais') + '<div class="lista">' + MAIS.map(m => '<button class="row" data-act="go" data-v="' + m[0] + '" style="min-height:64px">' + ico(m[1]) + '<div class="g"><b>' + m[2] + '</b><small>' + m[3] + '</small></div>' + ico('dir', 'sp') + '</button>').join('') + '</div><p style="text-align:center;color:var(--atx3);font-size:13px;margin:16px 0">Monitoramento · versão ' + VERSAO + '</p></div>';
+T.mais = () => '<div class="tela" data-s="mais">' + topoRaiz('Mais') + '<div class="lista">' + desLinhaMais() /* v0.6.25 · ITEM 438 */ + MAIS.map(m => '<button class="row" data-act="go" data-v="' + m[0] + '" style="min-height:64px">' + ico(m[1]) + '<div class="g"><b>' + m[2] + '</b><small>' + m[3] + '</small></div>' + ico('dir', 'sp') + '</button>').join('') + '</div><p style="text-align:center;color:var(--atx3);font-size:13px;margin:16px 0">Monitoramento · versão ' + VERSAO + '</p></div>';
 
 /* ---- Sincronização ---- */
 const filaHTML = () => { const f = DB.fila.lista(); return f.length ? f.map(x => '<div class="row"><div class="g"><b>' + esc(x.t) + '</b><small>' + fmtD(x.d.slice(0, 10)) + ' ' + x.d.slice(11, 16) + '</small></div>' + ico('nuvem', 'sp') + '</div>').join('') : '<div style="padding:16px;color:var(--atx3)">' + (Mon.modoLocal ? 'Nada esperando o sinal.' : 'Tudo enviado.') + '</div>'; };
@@ -3862,11 +3862,11 @@ const pivoNome = id => (pivo(id) || {}).nome || '';
 function talsLista() {
   const at = D.talhoes.filter(talhaoAtivo).sort(cmpCod);
   if (!at.length) return '<div style="padding:16px;color:var(--atx3)">Nenhum talhão cadastrado.</div>';
-  return at.map(t => { const sem = !t.geo, d = difHa(t);
+  return at.map(t => { const sem = !t.geo, d = difHa(t), ar = sem ? null : areaDeTalhao(t), hc = sem ? (+t.hectares || 0) : ar.ha; /* v0.6.25 · ITEM 439: cultivados (sem lugar no mapa: o do documento) */
     const sel = TS.sel === t.id;
-    return '<button class="row' + (sel ? ' sel' : '') + '" data-act="talAb" data-v="' + esc(t.id) + '"' + (sel ? ' aria-current="true"' : '') + '>' + miniForma(sem ? null : areaDeTalhao(t), null) + '<div class="g"><b>' + esc(t.codigo) + '</b><small>' + (sel ? TAL_DICA() : esc([capital(t.cultura), t.pivo].filter(Boolean).join(' · '))) + '</small></div>' +
-      (sem ? '<span class="tal-tag sem">Sem lugar no mapa</span>' : Math.abs(d) > .05 ? '<span class="tal-tag dif">Desenho ' + virg(t.geoHa, 1) + ' ha</span>' : '') +
-      '<span class="tal-ha">' + virg(t.hectares || 0, 1) + ' ha</span>' + ico('dir', 'sp') + '</button>'; }).join('');
+    return '<button class="row' + (sel ? ' sel' : '') + '" data-act="talAb" data-v="' + esc(t.id) + '"' + (sel ? ' aria-current="true"' : '') + '>' + miniForma(ar, null) + /* revisor C13: a mesma conta */ '<div class="g"><b>' + esc(t.codigo) + '</b><small>' + (sel ? TAL_DICA() : esc([capital(t.cultura), t.pivo].filter(Boolean).join(' · '))) + '</small></div>' +
+      (sem ? '<span class="tal-tag sem">Sem lugar no mapa</span>' : Math.abs(d) > .05 ? '<span class="tal-tag dif">' + (Math.abs(haContrato(t) - (+t.hectares || 0)) > 1e-9 ? 'Contrato ' + virg(haContrato(t), 1) : 'Documento ' + virg(t.hectares || 0, 1)) + ' ha</span>' : '') + /* v0.6.25: com diferença, a etiqueta mostra o número de comparar */
+      '<span class="tal-ha">' + virg(hc, 1) + ' ha</span>' + ico('dir', 'sp') + '</button>'; }).join('');
 }
 /* v0.6.6 · lista lateral como na Cropwise: o mapa com todos os talhões (em cima no celular, ao lado no PC); tocar na linha
    leva o mapa até o talhão e destaca; tocar de novo abre o talhão. Tocar no talhão do mapa escolhe a linha. */
@@ -3924,7 +3924,7 @@ const PF = { nome: '', raio: 260, n: 3, cult: 'Acerola', cortes: [0, 120, 240], 
 const cortesIguais = n => Array.from({ length: n }, (_, k) => k * 360 / n);
 T.piv = p => { if (p && p.id && pivCarrega(p.id)) return pivEdHTML(); Object.assign(PF, { id: null, livres: null, setIds: null, cods: null, nome: '', raio: 260, n: 3, cult: 'Acerola', cultOutra: false, cortes: cortesIguais(3), mexeu: false, areas: null, pts: ['', '', ''] }); /* v0.6.24 · ITEM 479: o cadastro de cada área */ return '<div class="tela" data-s="piv">' + topo('Novo pivô', 'Mova o mapa até o centro do pivô') + '<div class="form larg"><div style="position:relative;height:260px;border-radius:var(--r);overflow:hidden;border:1px solid var(--abd);flex:none" id="pvbox"><div id="pvmap" style="position:absolute;inset:0"></div><div class="mira" style="pointer-events:none"><i></i></div></div>' +
   '<p class="dica">Arraste as alças da borda para pôr cada divisão no lugar real.</p><button class="btn" data-act="usaGps">' + ico('gps') + 'Usar minha posição como centro</button><label class="fld"><span>Nome do pivô</span><input class="inp" id="pf-n" placeholder="Ex.: TD14" autocomplete="off"></label><div id="pf-av"></div><label class="fld"><span>Raio (metros)</span><input class="inp" id="pf-r" inputmode="numeric" value="260"></label>' +
-  '<div class="fld"><span>Áreas dentro do pivô (no máximo 4)</span><div class="step"><button data-act="pn" data-d="-1" aria-label="Menos">−</button><b id="pf-c">3</b><button data-act="pn" data-d="1" aria-label="Mais">+</button></div></div>' + ddHTML('pcult', 'Cultura', culturasItens('Acerola'), 'Acerola') + cultOutraHTML('pf-co', false) + '<div class="kv" id="pf-kv"></div>' + pfAreasHTML() + '</div><div class="rodape"><button class="btn" data-act="back">Cancelar</button><button class="btn pr" id="pf-sv" data-act="salvaPiv">Salvar pivô</button></div></div>'; };
+  '<div class="fld"><span>Áreas dentro do pivô (no máximo 4)</span><div class="step"><button data-act="pn" data-d="-1" aria-label="Menos">−</button><b id="pf-c">3</b><button data-act="pn" data-d="1" aria-label="Mais">+</button></div></div>' + ddHTML('pcult', 'Cultura', culturasItens('Acerola'), 'Acerola') + cultOutraHTML('pf-co', false) + '<div class="kv" id="pf-kv"></div>' + pfAreasHTML() + '</div><div class="rodape"><button class="btn" data-act="back">Cancelar</button><button class="btn pr" id="pf-sv" data-act="salvaPiv">Salvar pivô</button></div><div class="sheet" id="sh"></div></div>'; }; /* v0.6.25: a pergunta "Descartar o pivô?" */
 /* v0.6.13 · ITEM 375: a lista de culturas (culturasItens) mudou para a telas9.js: catálogo + as em uso + "Outra cultura" */
 const letra = k => String.fromCharCode(65 + k);
 /* o desenho na tela é redondo (1,5°); o que é gravado continua a cada 6°, como sempre (decisão a confirmar com o dono) */
@@ -3951,12 +3951,13 @@ function desenhaKvPiv(partes) {
   const aj = $('#pf-aj'); if (PF.ajTxt && (raioRuim || (PF.ajRaio != null && PF.ajRaio !== PF.raio))) PF.ajTxt = ''; /* v0.6.20 · Grok D6: o "Divisas ajustadas" era de outro raio */ if (aj && !PF.ajTxt) aj.innerHTML = ''; /* revisor 9 */
   { const des = !PF.nome || usado || !!probA || fino || raioRuim || !!PF.divRuim || (!!PF.id && !PF.mexeu), b = $('#pf-sv'); b.classList.toggle('des', des); b.setAttribute('aria-disabled', des ? 'true' : 'false'); } /* revisor D12: sem mudança, nada a salvar; v0.6.20 · Grok 112: o leitor de tela também sabe que está desligado */
 }
-I.piv = n => {
+I.piv = (n, p) => {
   S.mapa = Mapa.criar($('#pvmap'), { centro: (PF.id ? PF.centro0 : D.cfg.centro) || [-5.2731, -38.1547], zoom: 16, giro: true }); S.mapa.giroBotoes(null, { pos: 'top:8px' }); /* v0.6.21 */ const ma = S.mapa.map; ma.on('moveend zoomend', prevPiv);
   if (PF.id) { ma.fitBounds(L.latLngBounds(Geo.fatia(PF.centro0, PF.raio * 1.15, 0, 360)), { animate: false, padding: [26, 26] }); /* crítico 11: alças longe da borda */ ma.setView(PF.centro0, ma.getZoom(), { animate: false }); pivGuarda(); } /* v0.6.16: o centro fica na mira */
   else if (D.areas.length) { ma.fitBounds(L.latLngBounds(todosPoly()), { animate: false }); ma.setZoom(Math.min(ma.getZoom(), 16), { animate: false }); } prevPiv();
   if (PF.id) pivExtrasLiga(); /* v0.6.18 */
   if (!PF.id) { $('#pf-n').oninput = e => { PF.nome = e.target.value.trim().toUpperCase(); pfNomeMudou(); prevPiv(); }; pfAreasLiga(); const co = $('#pf-co'); if (co) co.oninput = () => pfCultPivoMudou(); } /* v0.6.24; revisor B2: o nome da "Outra cultura" do pivô vai para as áreas que seguem */ $('#pf-r').oninput = e => { PF.raio = +e.target.value || 0; prevPiv(); };
+  if (!PF.id) { pivGuardaNovo(); ma.on('moveend', desAgenda); /* v0.6.25 · revisores C6 e C7 */ desLigaTela(n, 'piv', p && p.retomaDesenho); if (p && p.retomaDesenho) { const o = desLe(p.retomaDesenho); if (o && o.sid === p.retomaDesenho && o.tipo === 'piv') desAplicaPiv(o); } } /* v0.6.25 · ITEM 438: o desenho em andamento fica guardado */
 };
 function mudaNPiv(d) { PF.n = Math.max(1, Math.min(4, PF.n + d)); PF.cortes = cortesIguais(PF.n).map(r => (r + (PF.cortes[0] || 0)) % 360); if (!PF.id) pfAreasRefaz(); prevPiv(); } /* v0.6.24: um cadastro por área */
 function salvarPivo() {
@@ -3964,12 +3965,14 @@ function salvarPivo() {
   if (PF.cultOutra) PF.cult = cultEscrita('pf-co'); if (!PF.cult) { toast('Escreva o nome da cultura'); const i = $('#pf-co'); if (i) i.focus(); return; } /* v0.6.13 · ITEM 375 */
   pfAreasLe(); { const pr = pfAreasProblema(); if (pr) { toast(pr); return; } } /* v0.6.24 · ITEM 479 */
   const m = S.mapa.map, c = m.getCenter(), cen = [+c.lat.toFixed(6), +c.lng.toFixed(6)], partes = partesPF(cen, 6), id = DB.novoId(), hoje = hojeStr();
-  DB.col('pivos').set(id, { nome: PF.nome, centro: cen, raioM: PF.raio, n: PF.n, cultura: PF.cult, criadoEm: new Date().toISOString(), criadoPor: usuario() }, 'Pivô ' + PF.nome);
+  const pvq = DB.col('pivos').set(id, { nome: PF.nome, centro: cen, raioM: PF.raio, n: PF.n, cultura: PF.cult, criadoEm: new Date().toISOString(), criadoPor: usuario() }, 'Pivô ' + PF.nome);
+  const grav = [pvq]; /* v0.6.25 · revisor C4: as gravações do pivô e das áreas */
   partes.forEach((s, k) => { const poly = s.poly.map(p => [+p[0].toFixed(6), +p[1].toFixed(6)]), ha = +Geo.areaHa(poly).toFixed(2);
     const cad = pfAreaCadastro(k, ha); /* v0.6.24 · ITEM 479: código, cultura, variedade, hectares do documento e pontos de coleta de cada área */
-    DB.col('talhoes').add(Object.assign({ pivo: PF.nome, ativo: true }, cad, {
+    grav.push(DB.col('talhoes').add(Object.assign({ pivo: PF.nome, ativo: true }, cad, {
       geo: Geo.codifica(poly), geoHa: ha, geoFonte: 'pivo', geoEm: new Date().toISOString(), geoPor: usuario(), pivoGeo: { pivoId: id, rumo0: Math.round(s.rumo0 * 10) / 10, rumo1: Math.round(s.rumo1 * 10) / 10 },
-      geoP: 6, metodologia: 'padrao', prazoDias: 7, inicio: hoje, criadoEm: new Date().toISOString(), criadoPor: usuario() }), 'Talhão ' + cad.codigo); });
+      geoP: 6, metodologia: 'padrao', prazoDias: 7, inicio: hoje, criadoEm: new Date().toISOString(), criadoPor: usuario() }), 'Talhão ' + cad.codigo)); });
+  { const todas = Promise.all(grav.map(q => (q && q.gravado) || q)); todas.catch(() => toast('Não deu para salvar o pivô ' + PF.nome + ' inteiro: o desenho continua guardado em Mais › Retomar o desenho')); desSalvou(todas); }
   S.stack.pop(); mostrar(-1); toast('Pivô ' + PF.nome + ' salvo com ' + PF.n + (PF.n === 1 ? ' área' : ' áreas'));
 }
 
@@ -3987,10 +3990,11 @@ T.tal = p => { if (p && (p.alvo === 'fazenda' || p.alvo === 'estrutura')) { cons
     cant: t && t.geo ? Geo.decodifica(t.geo)[0] : [], arcos: {}, ladoSel: null, arcoLarg: null, modo: t && t.pivoGeo ? 'setor' : 'cantos', andando: false, trilha: [], pivoId: t && t.pivoGeo ? t.pivoGeo.pivoId : (D.pivos[0] || {}).id || null, r0: t && t.pivoGeo ? t.pivoGeo.rumo0 : 0, r1: t && t.pivoGeo ? t.pivoGeo.rumo1 : 90, fonte: t && t.geoFonte || 'cantos', voou: false, voouBom: false });
   const ac = arcosLe(t); if (ac && !t.pivoGeo) { TF.cant = ac.cant; TF.arcos = ac.arcos; } /* v0.6.17: os cantos e as curvas guardados */
   return '<div class="tela" data-s="tal">' + topo(t ? 'Desenho do ' + t.codigo : 'Novo talhão', '') + '<div class="passos" id="pas"></div><div id="tcorpo" style="flex:1;min-height:0;display:flex;flex-direction:column;position:relative"></div><div class="rodape" id="trod"></div><div class="sheet" id="sh"></div></div>'; };
-I.tal = n => {
+I.tal = (n, p) => {
   S.stack[S.stack.length - 1].guard = () => { if (ehEst() ? (TF.mexeu || (!TF.eid && (TF.cant.length || (TF.alvo === 'estrutura' && (($('#t-n') && $('#t-n').value.trim()) || TF.nome))))) : (!TF.id && (TF.nome || TF.cant.length) || TF.id && TF.mexeu)) { sheet('sh', '<div class="grip"></div><div class="sh-h"><h2>Descartar o que você preencheu?</h2></div><div class="sh-b"><div style="color:var(--atx2)">' + (ehEst() ? (TF.eid ? 'O novo lugar ainda não foi salvo.' : 'A estrutura ainda não foi salva.') : TF.id ? 'O novo lugar ainda não foi salvo.' : 'O talhão ainda não foi salvo.') + '</div></div><div class="sh-f"><div class="lin"><button class="btn" data-act="fecha">Continuar editando</button><button class="btn cr" data-act="descarta">Descartar</button></div></div>'); return true; } return false; };
   n._fim = () => { if (TF.gps != null && navigator.geolocation) navigator.geolocation.clearWatch(TF.gps); TF.gps = null; TF.andando = false; euDesliga(); };
   TF.mexeu = false; tPasso();
+  desLigaTela(n, 'tal', p && p.retomaDesenho); if (p && p.retomaDesenho) { const o = desLe(p.retomaDesenho); if (o && o.sid === p.retomaDesenho && o.tipo === 'tal') desAplicaTal(o); } /* v0.6.25 · ITEM 438 */
 };
 function tPasso() {
   { const tt = $('#toast'); if (tt && tt.classList.contains('on')) { clearTimeout(toastT); tt.classList.remove('on'); } } /* crítico 2-4: o aviso do editor não vai para o Revisar */
@@ -4162,7 +4166,7 @@ function salvarTalhao() {
   const tv = TF.id && D.talhoes.find(x => x.id === TF.id); if (tv && tv.geo && tv.geo !== so.geo) so.geoHist = (Array.isArray(tv.geoHist) ? tv.geoHist : []).concat([Edita.registro(tv, usuario(), TF.motivo)]);
   /* marcar o lugar de um talhão que já existe grava SÓ o desenho: código, hectares, cultura e o resto continuam do jeito que o EFClaudian deixou */
   const p = TF.id ? DB.col('talhoes').update(TF.id, so, 'Lugar do ' + nm) : DB.col('talhoes').add(Object.assign({ pivo: '', ativo: true, metodologia: 'padrao', prazoDias: 7, inicio: hojeStr(), criadoEm: new Date().toISOString(), criadoPor: usuario() }, o, { geoP: 6 }), 'Talhão ' + nm);
-  Promise.resolve(p).catch(() => toast('Não deu para salvar o ' + nm + ': ele pode ter sido apagado em outro aparelho'));
+  Promise.resolve(p).catch(() => toast('Não deu para salvar o ' + nm + ': ele pode ter sido apagado em outro aparelho')); desSalvou(p); /* v0.6.25 · revisor C4: o desenho guardado só sai quando o salvar deu certo */
   const editou = !!TF.id; TF.idSalvo = TF.id; TF.cant = []; TF.nome = ''; TF.mexeu = false; S.stack[S.stack.length - 1].guard = null; S.stack.pop(); mostrar(-1); const tr = editou && D.talhoes.find(x => x.id === TF.idSalvo); toast(editou ? 'Desenho do ' + nm + ' salvo' + (tr && Array.isArray(tr.geoRuas) && tr.geoRuas.length ? '. Confira as ruas sem cultivo: o desenho mudou' : '') : 'Talhão ' + nm + ' salvo'); /* revisor 7 (v0.6.12) */
 }
 
@@ -4287,7 +4291,7 @@ async function salvarEstrutura() {
   if (ponto) Object.assign(o, { pos: pts[0], geo: null, ha: null }); else Object.assign(o, { geo: Geo.codifica(pts), pos: null, ha: +Geo.areaHa(pts).toFixed(2) });
   if (TF.alvo === 'fazenda') o.haDoc = numBR(TF.ha) > 0 ? numBR(TF.ha) : null;
   const nm = TF.alvo === 'fazenda' ? 'contorno da fazenda' : o.nome;
-  Promise.resolve(DB.col('estruturas').set(id, o, TF.alvo === 'fazenda' ? 'Contorno da fazenda' : 'Estrutura ' + o.nome)).catch(() => toast('Não deu para salvar: ' + nm)); TF.mexeu = false;
+  { const q = DB.col('estruturas').set(id, o, TF.alvo === 'fazenda' ? 'Contorno da fazenda' : 'Estrutura ' + o.nome); Promise.resolve(q).catch(() => toast('Não deu para salvar: ' + nm)); desSalvou((q && q.gravado) || q); } TF.mexeu = false; /* v0.6.25 · revisor C4 */
   S.stack[S.stack.length - 1].guard = null; S.stack.pop(); const cur = S.stack[S.stack.length - 1]; if (cur && cur.t === 'faz') cur.p = Object.assign({}, cur.p, { sel: id });
   mostrar(-1); toast('Salvo: ' + nm);
 }
@@ -5564,6 +5568,137 @@ function pfCadastroEdHTML() {
     '<p class="dica" style="margin:0">O código, a cultura, a variedade e os hectares do documento são os do cadastro do EFCwork (o sistema da fazenda) e não mudam aqui.</p></div>';
 }
 
+/* ===== telas16.js ===== */
+/* Monitoramento · telas16.js — v0.6.25 · ITEM 438 (aprovado em 30/11, 09h04): guardar o desenho em andamento e "Retomar o desenho".
+   O navegador do celular pode fechar a aba em segundo plano (ou a pessoa fecha sem querer). Como a visita (regra 7), o desenho
+   que ainda não foi salvo fica guardado no aparelho (localStorage, chave DES_CHAVE: uma lista de até DES_MAX desenhos) e o app oferece continuar:
+   - Novo talhão, o desenho de um talhão que já existe, o contorno da fazenda e as estruturas (tela "tal", estado TF);
+   - Novo pivô (tela "piv", estado PF). O editor do pivô inteiro não entra (ele mexe num pivô gravado e pede "Motivo").
+   Guarda: um pouco depois de cada toque, arraste ou tecla na tela do desenho (no Novo pivô, também quando o mapa para), e na hora
+   em que o app vai para segundo plano. Cada tela de desenho tem o seu número (sid): um desenho nunca apaga o outro (revisor C3).
+   Apaga: ao descartar pelo app (ou ao sair sem nada que valha guardar); ao salvar, só quando a gravação deu certo (revisor C4).
+   Sair por outro caminho com o desenho preenchido não apaga: ele fica no Mais.
+   Fechar a aba ou o navegador NÃO apaga. Oferece: ao abrir o app (a visita em aberto vem primeiro) e em Mais › "Retomar o desenho".
+   Vale por 7 dias; o vencido sai da lista. Fica de fora o que é grande e se refaz (formas importadas, a trilha do GPS, o Desfazer
+   além dos últimos passos) e, se mesmo assim passar de DES_TETO, o app avisa e não guarda (revisor C5: não tomar a memória da visita). */
+const DES_CHAVE = 'monitoramento-desenho', DES_DIAS = 7, DES_MAX = 5, DES_TETO = 400000, DES_PILHA = 10;
+const DES = { sid: null, t: null, salvo: null, descartou: null, cheia: false, grande: false };
+/* o que não vai para o aparelho: o GPS ligado, o mapa pequeno e qualquer objeto que não seja dado simples (mapa, camada) */
+const desLimpo = o => JSON.parse(JSON.stringify(o, (k, v) => (k === 'gps' || k === 'mini' || typeof v === 'function' || (v && typeof v === 'object' && !Array.isArray(v) && Object.getPrototypeOf(v) !== Object.prototype && Object.getPrototypeOf(v) !== null) ? undefined : v)));
+/* um desenho guardado ainda vale? (7 dias; o talhão ou a estrutura de antes ainda existe) */
+function desValido(o) {
+  if (!o || o.v !== 1 || !o.sid || (o.tipo !== 'tal' && o.tipo !== 'piv') || !(Date.now() - o.em < DES_DIAS * 864e5)) return false;
+  const p = o.p || {};
+  if (o.tipo === 'tal' && p.id && !D.talhoes.some(t => t.id === p.id)) return false; /* o talhão sumiu: não há o que retomar */
+  if (o.tipo === 'tal' && p.eid && !(D.estruturas || []).some(e => e.id === p.eid)) return false; /* revisor C8: a estrutura foi apagada: não volta sozinha */
+  return true;
+}
+/* a lista, do mais novo para o mais velho; o que venceu ou sumiu sai da lista (revisor C5) */
+function desTodos() {
+  let l = []; try { const x = JSON.parse(localStorage.getItem(DES_CHAVE) || 'null'); l = Array.isArray(x) ? x : x ? [x] : []; } catch (e) { l = []; }
+  const v = l.filter(desValido).sort((a, b) => b.em - a.em); if (v.length !== l.length) desGravaLista(v); return v;
+}
+function desGravaLista(l) { try { if (l.length) localStorage.setItem(DES_CHAVE, JSON.stringify(l.slice(0, DES_MAX))); else localStorage.removeItem(DES_CHAVE); return true; } catch (e) { return false; } }
+const desLe = sid => { const l = desTodos(); return sid ? l.find(o => o.sid === sid) || null : l[0] || null; };
+const desLimpa = sid => desGravaLista(sid ? desTodos().filter(o => o.sid !== sid) : []);
+/* o nome que aparece em "Continuar o desenho?" */
+function desRotulo(o) {
+  if (o.tipo === 'piv') return o.pf && o.pf.nome ? 'Novo pivô ' + o.pf.nome : 'Novo pivô';
+  const f = o.tf || {}, p = o.p || {};
+  if (p.alvo === 'fazenda') return 'Contorno da fazenda';
+  if (p.alvo === 'estrutura') return f.nome ? 'Estrutura ' + f.nome : p.eid ? 'Estrutura' : 'Nova estrutura';
+  return p.id ? 'Lugar do ' + (f.nome || 'talhão') : f.nome ? 'Novo talhão ' + f.nome : 'Novo talhão';
+}
+/* tem algo que vale guardar? A mesma conta da pergunta "Descartar?" de cada tela (revisor C2) */
+function desTemAlgo(tipo) {
+  if (tipo === 'tal') return ehEst() ? !!(TF.mexeu || (!TF.eid && (TF.cant.length || (TF.alvo === 'estrutura' && TF.nome)))) : !!(TF.id ? TF.mexeu : (TF.nome || TF.cant.length || TF.mexeu));
+  return !PF.id && !!(PF.mexeu || PF.nome || (PF.areas || []).some(a => a.codMao || a.cultMao || a.varied || a.ha) || (PF.pts || []).some(Boolean));
+}
+/* o estado do desenho, sem o que é grande e se refaz (revisor C5) */
+function desFotoTal() {
+  const f = desLimpo(Object.assign({}, TF, { andando: false, imp: null, trilha: [] }));
+  if (Array.isArray(f.pilha) && f.pilha.length > DES_PILHA) f.pilha = f.pilha.slice(-DES_PILHA);
+  return f;
+}
+/* guarda agora o desenho da tela aberta (se for uma tela de desenho desta sessão e tiver algo) */
+function desGuarda(top0) {
+  const top = top0 || S.stack[S.stack.length - 1]; if (!top || !DES.sid || DES.t !== top.t || DES.salvo === DES.sid) return;
+  let o = null;
+  if (top.t === 'tal') { if ($('#t-n') || $('#t-h')) { if (ehEst()) fazLeDados(); else if ($('#t-v')) tLeDados(); } /* revisor C1: na fazenda só há #t-h e na estrutura só #t-n */
+    if (!desTemAlgo('tal')) return; const t0 = TF.id ? D.talhoes.find(x => x.id === TF.id) : null;
+    o = { v: 1, tipo: 'tal', sid: DES.sid, em: Date.now(), p: desLimpo(top.p || {}), tf: desFotoTal(), base: t0 ? t0.geo || '' : null }; }
+  else if (top.t === 'piv') { if (PF.id) return; pfAreasLe(); if (!desTemAlgo('piv')) return; const m = S.mapa && S.mapa.map, c = m ? m.getCenter() : null;
+    o = { v: 1, tipo: 'piv', sid: DES.sid, em: Date.now(), p: {}, pf: desLimpo({ nome: PF.nome, raio: PF.raio, n: PF.n, cult: PF.cult, cultOutra: PF.cultOutra, cultTxt: PF.cultOutra ? cultEscrita('pf-co') : '', cortes: PF.cortes, areas: PF.areas, pts: PF.pts, mexeu: PF.mexeu }),
+      centro: c ? [+c.lat.toFixed(6), +c.lng.toFixed(6)] : null, zoom: m ? m.getZoom() : null }; }
+  if (!o) return;
+  if (JSON.stringify(o).length > DES_TETO) { if (!DES.grande) toast('Este desenho é grande demais para guardar no celular: salve assim que puder'); DES.grande = true; return; }
+  const l = desTodos().filter(x => x.sid !== o.sid); l.unshift(o);
+  if (!desGravaLista(l)) { if (!DES.cheia) toast('A memória do celular está cheia: o desenho não está sendo guardado. Salve assim que puder'); DES.cheia = true; }
+}
+let desT = null;
+const desAgenda = () => { if (!DES.sid) return; clearTimeout(desT); desT = setTimeout(() => desGuarda(), 400); };
+['pointerup', 'input', 'change', 'keyup'].forEach(ev => document.addEventListener(ev, desAgenda, true));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { clearTimeout(desT); desGuarda(); } });
+window.addEventListener('pagehide', () => { clearTimeout(desT); desGuarda(); });
+/* o agendado não pode receber o evento como "tela" */
+/* a tela de desenho abriu: ela passa a ser a dona do que guardar; ao sair dela pelo app sem salvar, o guardado dela é apagado */
+function desLigaTela(n, t, sidRetomado) {
+  DES.sid = sidRetomado || ('d' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)); DES.t = t; DES.cheia = false; DES.grande = false; DES.salvo = null;
+  const sid = DES.sid, fim0 = n._fim, topo = S.stack[S.stack.length - 1];
+  n._fim = () => { const vale = DES.sid === sid && desTemAlgo(t); if (fim0) fim0(); clearTimeout(desT); if (DES.salvo !== sid && (DES.descartou === sid || !vale)) desLimpa(sid); else if (DES.salvo !== sid && vale) desGuarda(topo); /* saiu por outro caminho: guarda o último estado */ if (DES.sid === sid) { DES.sid = null; DES.t = null; } };
+}
+/* salvar: o guardado só sai quando a gravação ficou no aparelho; se falhar, ele continua no Mais (revisor C4) */
+function desSalvou(pr) {
+  const sid = DES.sid; if (!sid) return; DES.salvo = sid; clearTimeout(desT);
+  Promise.resolve(pr && pr.gravado ? pr.gravado : pr).then(() => desLimpa(sid), () => {});
+}
+/* depois que a tela de desenho abriu vazia, põe de volta o que estava guardado */
+function desAplicaTal(o) {
+  Object.assign(TF, o.tf || {}, { andando: false, gps: null, mini: null, imp: null }); TF.mexeu = true; tPasso();
+  toast('Desenho retomado: ' + desRotulo(o));
+}
+function desAplicaPiv(o) {
+  const f = o.pf || {}; Object.assign(PF, { nome: f.nome || '', raio: +f.raio || 260, n: Math.max(1, Math.min(4, +f.n || 3)), cult: f.cult || 'Acerola', cultOutra: !!f.cultOutra, cortes: Array.isArray(f.cortes) ? f.cortes : cortesIguais(3), areas: Array.isArray(f.areas) ? f.areas : null, pts: Array.isArray(f.pts) ? f.pts : ['', '', ''], mexeu: true });
+  const nn = $('#pf-n'), rr = $('#pf-r'), cc = $('#pf-c'); if (nn) nn.value = PF.nome; if (rr) rr.value = PF.raio; if (cc) cc.textContent = PF.n;
+  const dd = document.querySelector('[data-dd=pcult]'); if (dd) dd.outerHTML = ddHTML('pcult', 'Cultura', culturasItens(PF.cultOutra ? '' : PF.cult), PF.cultOutra ? OUTRA_CULT : PF.cult);
+  const w = $('#pf-co-w'), co = $('#pf-co'); if (w) w.hidden = !PF.cultOutra; if (co) { co.value = f.cultTxt || ''; co.oninput = () => pfCultPivoMudou(); }
+  ['ps', 'pf', 'pr'].forEach((id, i) => { const e = $('#pf-' + id); if (e) e.value = PF.pts[i] || ''; });
+  pfAreasRefaz(true);
+  if (o.centro && S.mapa) S.mapa.map.setView(o.centro, o.zoom || 16, { animate: false }); prevPiv();
+  toast('Desenho retomado: ' + desRotulo(o));
+}
+/* o lugar do talhão mudou depois que o desenho foi guardado? (revisor C8) */
+const desMudou = o => { if (o.tipo !== 'tal' || !o.p || !o.p.id || o.base == null) return false; const t = D.talhoes.find(x => x.id === o.p.id); return !!t && (t.geo || '') !== o.base; };
+/* "Continuar o desenho?" (ao abrir o app, pelo Mais ou escolhendo na lista) */
+function desOferece(abrindo, sid) {
+  const l = desTodos(), o = sid ? l.find(x => x.sid === sid) : l[0]; if (!o) { if (!abrindo) toast('Não há desenho guardado'); return; }
+  if (abrindo && (document.querySelector('#gsh2.open') || (typeof guardada === 'function' && guardada()))) return; /* a visita em aberto vem primeiro (revisor C9); o desenho fica no Mais */
+  const quando = typeof quandoGuardou === 'function' ? quandoGuardou(o.em) : '', mais = l.length - 1;
+  sheet('gsh2', '<div class="grip"></div><div class="sh-h"><h2>Continuar o desenho?</h2></div><div class="sh-b"><div style="color:var(--atx2)" id="des-txt">' + esc(desRotulo(o)) + ' ainda não foi salvo e ficou guardado neste aparelho' + (quando ? ' (' + esc(quando) + ')' : '') + '.' +
+    (desMudou(o) ? ' O lugar deste talhão mudou depois: continuar mostra o seu desenho, e o lugar só muda se você salvar.' : '') + (!sid && mais > 0 ? ' Há mais ' + mais + (mais === 1 ? ' desenho guardado' : ' desenhos guardados') + ' em Mais › Retomar o desenho.' : '') + '</div></div>' +
+    '<div class="sh-f" id="des-f"><div class="lin"><button class="btn cr" data-act="desDescarta" data-v="' + esc(o.sid) + '">Descartar</button><button class="btn pr" data-act="desRetoma" data-v="' + esc(o.sid) + '">Continuar</button></div></div>');
+}
+function desDescartaPede(sid) {
+  const o = desLe(sid), f = $('#des-f'), tx = $('#des-txt'); if (!o || !f) return;
+  tx.textContent = 'Descartar apaga o desenho guardado (' + desRotulo(o) + '). Não dá para desfazer.';
+  f.innerHTML = '<div class="lin"><button class="btn" data-act="desRetoma" data-v="' + esc(o.sid) + '">Continuar o desenho</button><button class="btn cr" data-act="desDescartaOk" data-v="' + esc(o.sid) + '">Descartar mesmo</button></div>';
+}
+function desRetoma(sid) {
+  const o = desLe(sid); const g = $('#gsh2'); if (g) g.classList.remove('open'); layers.length = 0; if (!o) { toast('Não há desenho guardado'); return; }
+  S.stack = [{ t: 'mais' }, { t: o.tipo, p: Object.assign({}, o.p || {}, { retomaDesenho: o.sid }) }]; mostrar(1);
+}
+/* Mais › Retomar o desenho: com um, oferece direto; com vários, a lista */
+function desEscolhe() {
+  const l = desTodos(); if (l.length < 2) { desOferece(false); return; }
+  sheet('gsh2', '<div class="grip"></div><div class="sh-h"><h2>Desenhos guardados</h2></div><div class="sh-b" style="padding:0">' + l.map(o => '<button class="row" data-act="desAbre" data-v="' + esc(o.sid) + '"><div class="g"><b>' + esc(desRotulo(o)) + '</b><small>Guardado ' + esc(typeof quandoGuardou === 'function' ? quandoGuardou(o.em) : '') + '</small></div>' + ico('dir', 'sp') + '</button>').join('') + '</div>');
+}
+/* a linha no Mais (só quando há desenho guardado) */
+const desLinhaMais = () => { const l = desTodos(); return l.length ? '<button class="row" data-act="desEscolhe" style="min-height:64px">' + ico('lapis') + '<div class="g"><b>Retomar o desenho</b><small>' + esc(desRotulo(l[0])) + (l.length > 1 ? ' e mais ' + (l.length - 1) : ', ainda não salvo') + '</small></div>' + ico('dir', 'sp') + '</button>' : ''; };
+/* revisor C6: o Novo pivô pergunta antes de descartar, como o Novo talhão */
+function pivGuardaNovo() {
+  S.stack[S.stack.length - 1].guard = () => { if (PF.id || !desTemAlgo('piv')) return false; sheet('sh', '<div class="grip"></div><div class="sh-h"><h2>Descartar o pivô?</h2></div><div class="sh-b"><div style="color:var(--atx2)">O Novo pivô ' + esc(PF.nome || '') + ' ainda não foi salvo.</div></div><div class="sh-f"><div class="lin"><button class="btn" data-act="fecha">Continuar editando</button><button class="btn cr" data-act="descarta">Descartar</button></div></div>'); return true; };
+}
+
 /* ===== copia.js ===== */
 /* Monitoramento · copia.js — cópia de segurança (v0.6.4, 23/11/2026; v0.6.23, 10/12/2026). Prefixo: Copia.
    A cópia é um arquivo .json que vai para a pasta Downloads do celular (fora do navegador): se alguém limpar os dados do
@@ -5990,6 +6125,7 @@ document.addEventListener('click', e => {
   if (a === 'monit') { seLivre(() => monitAcao(v)); return; }
   if (a === 'retoma') { seLivre(retomaAcao); return; }
   if (a === 'retomaAb') { seLivre(retomaAbAcao); return; }
+  if (a === 'desRetoma') { desRetoma(v); return; } if (a === 'desDescarta') { desDescartaPede(v); return; } if (a === 'desEscolhe') { desEscolhe(); return; } if (a === 'desAbre') { desOferece(false, v); return; } if (a === 'desDescartaOk') { desLimpa(v); const g = $('#gsh2'); if (g) g.classList.remove('open'); layers.length = 0; toast('Desenho descartado'); if (S.stack.length === 1 && S.stack[0].t === 'mais') mostrar(0); return; } /* v0.6.25 · ITEM 438 */
   if (a === 'retDescarta') { seLivre(confirmaDescarte); return; }
   if (a === 'retDescartaOk') { seLivre(descartaOkAcao); return; }
   if (a === 'resumoA') { abrirResumoArea(); return; }
@@ -6076,7 +6212,7 @@ document.addEventListener('click', e => {
   if (a === 'fzOp') { fazOpcoes(v, true); return; }
   if (a === 'fzApaga') { fazApaga(v); return; }
   if (a === 'fzApagaOk') { fazApaga(v, true); return; }
-  if (a === 'descarta') { layers.length = 0; S.stack[S.stack.length - 1].guard = null; S.stack.pop(); mostrar(-1); return; }
+  if (a === 'descarta') { if (typeof DES !== 'undefined') DES.descartou = DES.sid; /* v0.6.25: descartar pelo app apaga o desenho guardado */ layers.length = 0; S.stack[S.stack.length - 1].guard = null; S.stack.pop(); mostrar(-1); return; }
   if (a === 'ptipo') { FX.tipo = v; $$('.pfsel').forEach(b => b.classList.toggle('on', b === t)); return; }
   if (a === 'salvaFixo') { DB.col('fixos').add({ tipo: FX.tipo, nome: $('#pf-nome').value.trim() || 'Ponto', pos: FX.tmp }, 'Ponto fixo ' + ($('#pf-nome').value || '')); voltar(); S.mapa.fixos(D.fixos, iconeFixo); toast('Ponto fixo salvo'); return; }
   if (a === 'novaPraga') { formPraga(); return; }
@@ -6115,7 +6251,7 @@ async function iniciar(op) {
   if (Mon.modoLocal) await Seed.aplicar(DB, hojeStr());
   await Promise.all(Dados.COLECOES.map(n => new Promise(res => { let primeiro = true; DB.col(n).watch(l => { if (n === 'config') { const g = l.find(x => x.id === 'geral'); D.cfg = Object.assign({}, g || {}, op.usuario ? { usuario: op.usuario } : {}); } else if (n === 'talhoes' || n === 'pivos') { D[n] = l; D.areas = areasDeTalhoes(D.talhoes); D.encerradas = areasEncerradas(D.talhoes); } /* v0.6.12: o centro do pivô muda a área dos setores */ else D[n] = l; if (n === 'pragas' || n === 'historico') Hist.liga(D.pragas, D.historico); /* v0.6.14 · ITEM 382: cada indicador sabe o que valia em cada data */ if (primeiro) { primeiro = false; res(); } else refTela(n); }); })));
   DB.fila.watch(refFila);
-  $('#nav').innerHTML = navHTML(); $('#rail').innerHTML = railHTML(); root('mapa'); setTimeout(() => ofereceRetomar(true), 400);
+  $('#nav').innerHTML = navHTML(); $('#rail').innerHTML = railHTML(); root('mapa'); setTimeout(() => ofereceRetomar(true), 400); setTimeout(() => desOferece(true), 900); /* v0.6.25 · ITEM 438 */
   /* caixa de saída: o que ficou sem confirmação (sem sinal, app fechado, nuvem recusou) é enviado de novo, com o mesmo número */
   const gs = Saida.guardaIDB(op.fdb ? 'monitoramento-caixa-nuvem' : (op.banco || BANCO_DEMO) + '-caixa');
   SAIDA = Saida.criar({ db: DB, guarda: gs || Saida.memoria() }); SAIDA.reenviar();
