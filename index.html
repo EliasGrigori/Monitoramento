@@ -1059,6 +1059,12 @@ path.mon-area{transition:fill-opacity .25s,opacity .15s}path.mon-sc{transition:o
 .am-hl{display:flex;flex-direction:column;padding:6px 0;border-bottom:1px solid var(--abd)}.am-hl span{font-size:14px}.am-hl small{color:var(--atx3);font-size:12.5px}
 /* v0.6.16 · editar as áreas: alça do meio do lado, mover e girar, histórico do desenho */
 .pf-cont{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+/* v0.6.24 · ITEM 479: o cadastro de cada área no Novo pivô */
+#pf-areas{display:flex;flex-direction:column;gap:10px}.pf-area{border:1px solid var(--abd);border-radius:var(--r);padding:10px 12px;display:flex;flex-direction:column;gap:8px;min-width:0}.pf-area .lin>.fld{min-width:0}.pf-at{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:15px}.pf-at small{color:var(--atx3);font-size:12.5px;font-weight:400;text-align:right}
+/* v0.6.24 · achado R-003 (parte do ITEM 454): o campo "Nome da cultura" só aparece com "Outra cultura" (o .fld passava por cima do hidden) */
+.cult-o[hidden]{display:none}
+/* v0.6.24 · revisor B5: o Salvar pivô desligado recebe o toque para dizer o motivo (o app confere o .des antes de salvar) */
+#pf-sv.des{pointer-events:auto}
 .mon-dica{background:var(--ab1);border:1px solid var(--abd);border-radius:var(--rs);padding:8px 12px;font-size:14px;line-height:1.35;color:var(--atx)}.mon-dica[hidden]{display:none}
 .mon-meio.cv i{width:20px;height:20px;background:#d9b46a;border:3px solid #fff}
 .mon-meio{display:grid;place-items:center;background:none;border:0}.mon-meio i{display:block;width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid #d9b46a;opacity:.9;box-shadow:0 1px 3px rgba(0,0,0,.35);cursor:grab}
@@ -1118,7 +1124,7 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 
 /* ===== versao.js ===== */
 /* Monitoramento · versão do módulo (o montar.py lê esta linha e carimba o cache do sw.js). */
-const VERSAO = '0.6.21';
+const VERSAO = '0.6.24';
 
 /* ===== icones.js ===== */
 /* Monitoramento · icones.js — ícones do módulo (traço de 24 px, cor herdada) e atalhos. Os 4 estádios têm ícone próprio. Prefixo: ico/P. */
@@ -2267,7 +2273,7 @@ const Dados = (function () {
           /* v0.6.7 revisor 6: sem permissão para ler uma coleção (regra ainda não publicada), o app abre com ela vazia em vez de travar */
           watch(cb) { let viu = false; return c().onSnapshot(s => { viu = true; cb(s.docs.map(doc)); }, e => { console.error(nome, e); if (!viu) { viu = true; cb([]); } }); },
           add(o, rot) { const r = c().doc(); const p = entra(rot || nome, r.set(Object.assign(limpa(o), { srv: serverTs() })).then(() => r.id), { op: 'set', col: nome, id: r.id, doc: limpa(o) }); p.docId = r.id; return p; },
-          set(id, o, rot) { const p = entra(rot || nome, c().doc(id).set(Object.assign(limpa(o), { srv: serverTs() })).then(() => id), { op: 'set', col: nome, id: id, doc: limpa(o) }); p.docId = id; return p; },
+          set(id, o, rot) { const p = entra(rot || nome, c().doc(id).set(Object.assign(limpa(o), { srv: serverTs() })).then(() => id), { op: 'set', col: nome, id: id, doc: limpa(o) }); p.docId = id; p.gravado = Promise.resolve(id); /* v0.6.23: o Firestore guarda no cache do aparelho na hora */ return p; },
           update(id, patch, rot) { return entra(rot || nome, c().doc(id).update(limpa(patch)), { op: 'update', col: nome, id: id, doc: limpa(patch) }); },
           remove(id) { tiraCarga(nome, id); return c().doc(id).delete(); },
           get(id) { return c().doc(id).get().then(d => (d.exists ? doc(d) : null)); },
@@ -2278,8 +2284,10 @@ const Dados = (function () {
         watch(cb) { const w = cb; (obs[nome] = obs[nome] || []).push(w); carrega(nome).then(() => { if ((obs[nome] || []).indexOf(w) >= 0) cb(mem[nome].slice()); }); return () => { obs[nome] = (obs[nome] || []).filter(x => x !== w); }; },
         add(o, rot) { const id = uid(); const p = this.set(id, o, rot); p.docId = id; return p; },
         set(id, o, rot) {
-          const p = carrega(nome).then(() => { mem[nome] = mem[nome].filter(x => x.id !== id); mem[nome].push(Object.assign({ id: id }, limpa(o))); avisa(nome); return salva(nome); }).then(confirma).then(() => id);
-          const q = entra(rot || nome, p, { op: 'set', col: nome, id: id, doc: limpa(o) }); q.docId = id; return q;
+          /* v0.6.23 · revisor A1: "gravado" resolve quando o registro ficou no aparelho; a promessa em si espera a confirmação (sem sinal, só depois) */
+          const g = carrega(nome).then(() => { mem[nome] = mem[nome].filter(x => x.id !== id); mem[nome].push(Object.assign({ id: id }, limpa(o))); avisa(nome); return salva(nome); });
+          const p = g.then(confirma).then(() => id);
+          const q = entra(rot || nome, p, { op: 'set', col: nome, id: id, doc: limpa(o) }); q.docId = id; q.gravado = g.then(() => id); return q;
         },
         update(id, patch, rot) {
           const p = carrega(nome).then(() => { const x = mem[nome].find(y => y.id === id); if (!x) throw new Error('não encontrado: ' + id); Object.assign(x, limpa(patch)); avisa(nome); return salva(nome); }).then(confirma);
@@ -2804,6 +2812,16 @@ const Mapa = (function () {
     op = op || {};
     const map = L.map(el, { zoomControl: false, attributionControl: true, zoomSnap: 0.25, zoomDelta: 1, wheelPxPerZoomLevel: 90, preferCanvas: false, tap: true, maxZoom: TILES.maxZoom, zoomAnimation: true }).setView(op.centro || [-5.2731, -38.1547], op.zoom || 15);
     map.attributionControl.setPrefix(false);
+    /* v0.6.22 · relato do dono (30/11, 10h36): tocar de novo num quadrante já aberto fazia o mapa tremer. O voo do Leaflet (flyToBounds)
+       sempre afasta e volta, mesmo quando o mapa já está no destino. Agora: já está lá, não voa; só precisa andar no mesmo zoom, desliza
+       em 350 ms; mudar de zoom continua com o voo. */
+    const voa = map.flyToBounds;
+    map.flyToBounds = function (b, o) {
+      const t = this._getBoundsCenterZoom(L.latLngBounds(b), o || {}), dz = Math.abs(t.zoom - this.getZoom()), d = this.project(this.getCenter(), t.zoom).distanceTo(this.project(t.center, t.zoom));
+      if (dz < .05 && d < 3) return this;
+      if (dz < .05) return this.panTo(t.center, { animate: !REDUZ_MOV(), duration: .35 });
+      return voa.call(this, b, o);
+    };
     /* v0.6.19 · ITEM 420: girar o mapa com motor nosso (giro.js); por enquanto no editor do desenho e no mapa geral */
     if (op.giro && typeof Giro !== 'undefined') Giro.liga(map, { gestos: op.giro !== 'sem-gestos' });
     const tile = L.tileLayer(TILES.url, { attribution: TILES.attr, maxNativeZoom: TILES.maxNativeZoom, maxZoom: TILES.maxZoom, crossOrigin: true, keepBuffer: 4, updateWhenIdle: false }).addTo(map);
@@ -3706,7 +3724,7 @@ async function salvarVisita() {
   /* o aviso sai depois da troca de tela; se a nuvem recusar, esse aviso vem por último (não pode ser coberto) */
   let mostrou = false; const recusa = 'A nuvem não aceitou a visita do ' + a.nome + '. Ela fica no celular: veja em Sincronização';
   if (r.grande) { setTimeout(() => toast('A visita passa do limite da nuvem (fotos demais). Ela fica no celular: veja em Sincronização'), 300); return; }
-  setTimeout(() => { mostrou = true; if (!M.recusada) toast(DB.online.get() ? 'Visita guardada e enviando' : 'Visita guardada. Sai quando houver sinal'); }, 300);
+  setTimeout(() => { mostrou = true; if (!M.recusada) toast(DB.online.get() ? (Mon.modoLocal ? 'Visita salva neste celular' : 'Visita guardada e enviando') : 'Visita guardada. Sai quando houver sinal'); /* v0.6.23 · ITEM 452: na demonstração não há envio (sem sinal, a chave Conexão simula o campo) */ }, 300);
   M.recusada = false; r.enviada.then(x => { if (x.ok) return; M.recusada = true; if (mostrou) toast(recusa); else setTimeout(() => toast(recusa), 320); });
 }
 /* sair agora e continuar depois (almoço): pausa, guarda no aparelho e volta ao mapa, que mostra o aviso da visita em aberto */
@@ -3794,10 +3812,13 @@ const MAIS = [['tals', 'retang', 'Talhões', 'Cadastro, lugar no mapa e hectares
 T.mais = () => '<div class="tela" data-s="mais">' + topoRaiz('Mais') + '<div class="lista">' + MAIS.map(m => '<button class="row" data-act="go" data-v="' + m[0] + '" style="min-height:64px">' + ico(m[1]) + '<div class="g"><b>' + m[2] + '</b><small>' + m[3] + '</small></div>' + ico('dir', 'sp') + '</button>').join('') + '</div><p style="text-align:center;color:var(--atx3);font-size:13px;margin:16px 0">Monitoramento · versão ' + VERSAO + '</p></div>';
 
 /* ---- Sincronização ---- */
-const filaHTML = () => { const f = DB.fila.lista(); return f.length ? f.map(x => '<div class="row"><div class="g"><b>' + esc(x.t) + '</b><small>' + fmtD(x.d.slice(0, 10)) + ' ' + x.d.slice(11, 16) + '</small></div>' + ico('nuvem', 'sp') + '</div>').join('') : '<div style="padding:16px;color:var(--atx3)">Tudo enviado.</div>'; };
-T.sync = () => { const on = DB.online.get(), loc = Mon.modoLocal; return '<div class="tela" data-s="sync">' + topo('Sincronização', on ? 'Conectado' : 'Sem sinal: guardando no celular') + '<div class="form larg">' +
+const filaHTML = () => { const f = DB.fila.lista(); return f.length ? f.map(x => '<div class="row"><div class="g"><b>' + esc(x.t) + '</b><small>' + fmtD(x.d.slice(0, 10)) + ' ' + x.d.slice(11, 16) + '</small></div>' + ico('nuvem', 'sp') + '</div>').join('') : '<div style="padding:16px;color:var(--atx3)">' + (Mon.modoLocal ? 'Nada esperando o sinal.' : 'Tudo enviado.') + '</div>'; };
+/* v0.6.23 · ITEM 452: na demonstração não existe nuvem: o alto da Sincronização diz onde as coisas ficam (revisor A8: e os títulos das listas) */
+const filaTit = () => (Mon.modoLocal ? 'Esperando o sinal' : 'Na fila para enviar');
+const syncSub = () => (Mon.modoLocal ? (DB.online.get() ? 'Demonstração: tudo fica só neste celular' : 'Demonstração sem sinal: guardando no celular') : (DB.online.get() ? 'Conectado' : 'Sem sinal: guardando no celular'));
+T.sync = () => { const on = DB.online.get(), loc = Mon.modoLocal; return '<div class="tela" data-s="sync">' + topo('Sincronização', syncSub()) + '<div class="form larg">' +
   (loc ? '<div style="display:flex;align-items:center;gap:10px;min-height:44px;border:1px solid var(--abd);border-radius:var(--rs);padding:0 12px;background:var(--ab1)"><span style="flex:1"><b>Conexão</b><small style="display:block;color:var(--atx3);font-size:12.5px">Demonstração: simula estar sem sinal no campo</small></span><button class="sw2 ' + (on ? 'on' : '') + '" data-act="onoff" aria-label="Conexão"></button></div>' : '') +
-  '<div id="caixa" class="caixa"></div>' + copiaSecao() + '<div class="gr" style="padding:0" id="fila-t">Na fila para enviar · ' + DB.fila.lista().length + '</div><div id="fila" style="border:1px solid var(--abd);border-radius:var(--r);overflow:hidden">' + filaHTML() + '</div><div id="esp" class="kv" style="border:1px solid var(--abd);border-radius:var(--r);padding:12px"></div><p style="color:var(--atx3);font-size:12.5px;margin:0">Tudo o que você grava fica no celular e sai sozinho quando houver sinal. Os mapas já abertos ficam guardados; na primeira vez em cada fazenda é preciso internet.</p></div></div>'; };
+  '<div id="caixa" class="caixa"></div>' + copiaSecao() + '<div class="gr" style="padding:0" id="fila-t">' + filaTit() + ' · ' + DB.fila.lista().length + '</div><div id="fila" style="border:1px solid var(--abd);border-radius:var(--r);overflow:hidden">' + filaHTML() + '</div><div id="esp" class="kv" style="border:1px solid var(--abd);border-radius:var(--r);padding:12px"></div><p style="color:var(--atx3);font-size:12.5px;margin:0">' + (loc ? 'Na demonstração não há nuvem: tudo o que você grava fica só neste celular. Para não perder, faça a cópia de segurança. ' : 'Tudo o que você grava fica no celular e sai sozinho quando houver sinal. ') + 'Os mapas já abertos ficam guardados; na primeira vez em cada fazenda é preciso internet.</p></div></div>'; };
 /* v0.4.0 · visitas guardadas no celular que a nuvem ainda não confirmou, com o motivo e "Tentar de novo" */
 const MOTIVO = { grande: 'Passa do limite da nuvem (fotos demais). Fica no celular até as fotos irem em documento próprio', 'permission-denied': 'A nuvem recusou (permissão)', unavailable: 'Sem sinal' };
 I.sync = () => { refCaixa(); refEspaco(); };
@@ -3814,11 +3835,11 @@ function refEspaco() {
 function refCaixa() {
   const el = $('#caixa'); if (!el || !SAIDA) return;
   SAIDA.lista().then(l => { if (!$('#caixa')) return; l.sort((x, y) => (x.em < y.em ? -1 : 1));
-    el.innerHTML = l.length ? '<div class="gr" style="padding:0">Guardadas no celular, esperando a nuvem · ' + l.length + '</div><div style="border:1px solid var(--abd);border-radius:var(--r);overflow:hidden;margin-bottom:12px">' + l.map(x => '<div class="row"><div class="g"><b>' + esc(x.rot) + '</b><small' + (x.erro ? ' class="er"' : '') + '>' + fmtD(x.doc.data || x.em.slice(0, 10)) + (x.erro ? ' · ' + esc(MOTIVO[x.erro] || 'Não enviada: ' + x.erro) : ' · aguardando a confirmação') + '</small></div>' + (x.erro === 'grande' ? '' : '<button class="btn sm" data-act="caixaTenta" data-v="' + esc(x.id) + '">Tentar de novo</button>') + '</div>').join('') + '</div>' : '';
+    el.innerHTML = l.length ? '<div class="gr" style="padding:0">Guardadas no celular, esperando ' + (Mon.modoLocal ? 'o sinal' : 'a nuvem') + ' · ' + l.length + '</div><div style="border:1px solid var(--abd);border-radius:var(--r);overflow:hidden;margin-bottom:12px">' + l.map(x => '<div class="row"><div class="g"><b>' + esc(x.rot) + '</b><small' + (x.erro ? ' class="er"' : '') + '>' + fmtD(x.doc.data || x.em.slice(0, 10)) + (x.erro ? ' · ' + esc(MOTIVO[x.erro] || 'Não enviada: ' + x.erro) : ' · aguardando a confirmação') + '</small></div>' + (x.erro === 'grande' ? '' : '<button class="btn sm" data-act="caixaTenta" data-v="' + esc(x.id) + '">Tentar de novo</button>') + '</div>').join('') + '</div>' : '';
   }, () => { el.innerHTML = '<div class="aviso D">Não deu para ler as visitas guardadas no celular.</div>'; });
 }
-function tentaCaixa(id) { SAIDA.tentar(id).then(r => { toast(r.ok ? 'Visita enviada' : 'Ainda não foi: ' + (MOTIVO[r.erro] || r.erro)); refCaixa(); }); }
-function refFila() { refCaixa(); refSync(); const f = $('#fila'); if (f) { f.innerHTML = filaHTML(); $('#fila-t').textContent = 'Na fila para enviar · ' + DB.fila.lista().length; const t = $('.tela[data-s=sync] .top h1 small'); if (t) t.textContent = DB.online.get() ? 'Conectado' : 'Sem sinal: guardando no celular'; } }
+function tentaCaixa(id) { SAIDA.tentar(id).then(r => { toast(r.ok ? (Mon.modoLocal ? 'Visita salva neste celular' : 'Visita enviada') : 'Ainda não foi: ' + (MOTIVO[r.erro] || r.erro)); refCaixa(); }); }
+function refFila() { refCaixa(); refSync(); const f = $('#fila'); if (f) { f.innerHTML = filaHTML(); $('#fila-t').textContent = filaTit() + ' · ' + DB.fila.lista().length; const t = $('.tela[data-s=sync] .top h1 small'); if (t) t.textContent = syncSub(); } }
 
 /* ---- mapa pequeno de prévia (sem interação) ---- */
 function miniMapa(el, poly, extra) { if (Array.isArray(poly[0]) && Array.isArray(poly[0][0]) && poly.length === 1) poly = poly[0]; const varios = Array.isArray(poly[0]) && Array.isArray(poly[0][0]), tudo = varios ? poly.flat() : poly; const m = Mapa.criar(el, { centro: Geo.centro(tudo), zoom: 16 }); m.map.dragging.disable(); m.map.touchZoom.disable(); m.map.doubleClickZoom.disable(); m.map.scrollWheelZoom.disable(); m.map.boxZoom.disable(); m.map.keyboard.disable(); L.polygon(poly, { color: '#fff', weight: 2.2, fillColor: '#d9b46a', fillOpacity: .5, smoothFactor: .5 }).addTo(m.grupo); if (extra) extra(m); m.map.fitBounds(L.latLngBounds(tudo), { padding: [20, 20], animate: false }); return m; }
@@ -3901,16 +3922,16 @@ I.talDet = (n, p) => { const t = D.talhoes.find(x => x.id === p.id), el = n && n
 /* ---- C2 · Novo pivô: centro, raio e as divisões no lugar real (arraste as alças na borda) ---- */
 const PF = { nome: '', raio: 260, n: 3, cult: 'Acerola', cortes: [0, 120, 240], mexeu: false };
 const cortesIguais = n => Array.from({ length: n }, (_, k) => k * 360 / n);
-T.piv = p => { if (p && p.id && pivCarrega(p.id)) return pivEdHTML(); Object.assign(PF, { id: null, livres: null, setIds: null, cods: null, nome: '', raio: 260, n: 3, cult: 'Acerola', cultOutra: false, cortes: cortesIguais(3), mexeu: false }); return '<div class="tela" data-s="piv">' + topo('Novo pivô', 'Mova o mapa até o centro do pivô') + '<div class="form larg"><div style="position:relative;height:260px;border-radius:var(--r);overflow:hidden;border:1px solid var(--abd);flex:none" id="pvbox"><div id="pvmap" style="position:absolute;inset:0"></div><div class="mira" style="pointer-events:none"><i></i></div></div>' +
+T.piv = p => { if (p && p.id && pivCarrega(p.id)) return pivEdHTML(); Object.assign(PF, { id: null, livres: null, setIds: null, cods: null, nome: '', raio: 260, n: 3, cult: 'Acerola', cultOutra: false, cortes: cortesIguais(3), mexeu: false, areas: null, pts: ['', '', ''] }); /* v0.6.24 · ITEM 479: o cadastro de cada área */ return '<div class="tela" data-s="piv">' + topo('Novo pivô', 'Mova o mapa até o centro do pivô') + '<div class="form larg"><div style="position:relative;height:260px;border-radius:var(--r);overflow:hidden;border:1px solid var(--abd);flex:none" id="pvbox"><div id="pvmap" style="position:absolute;inset:0"></div><div class="mira" style="pointer-events:none"><i></i></div></div>' +
   '<p class="dica">Arraste as alças da borda para pôr cada divisão no lugar real.</p><button class="btn" data-act="usaGps">' + ico('gps') + 'Usar minha posição como centro</button><label class="fld"><span>Nome do pivô</span><input class="inp" id="pf-n" placeholder="Ex.: TD14" autocomplete="off"></label><div id="pf-av"></div><label class="fld"><span>Raio (metros)</span><input class="inp" id="pf-r" inputmode="numeric" value="260"></label>' +
-  '<div class="fld"><span>Áreas dentro do pivô (no máximo 4)</span><div class="step"><button data-act="pn" data-d="-1" aria-label="Menos">−</button><b id="pf-c">3</b><button data-act="pn" data-d="1" aria-label="Mais">+</button></div></div>' + ddHTML('pcult', 'Cultura', culturasItens('Acerola'), 'Acerola') + cultOutraHTML('pf-co', false) + '<div class="kv" id="pf-kv"></div></div><div class="rodape"><button class="btn" data-act="back">Cancelar</button><button class="btn pr" id="pf-sv" data-act="salvaPiv">Salvar pivô</button></div></div>'; };
+  '<div class="fld"><span>Áreas dentro do pivô (no máximo 4)</span><div class="step"><button data-act="pn" data-d="-1" aria-label="Menos">−</button><b id="pf-c">3</b><button data-act="pn" data-d="1" aria-label="Mais">+</button></div></div>' + ddHTML('pcult', 'Cultura', culturasItens('Acerola'), 'Acerola') + cultOutraHTML('pf-co', false) + '<div class="kv" id="pf-kv"></div>' + pfAreasHTML() + '</div><div class="rodape"><button class="btn" data-act="back">Cancelar</button><button class="btn pr" id="pf-sv" data-act="salvaPiv">Salvar pivô</button></div></div>'; };
 /* v0.6.13 · ITEM 375: a lista de culturas (culturasItens) mudou para a telas9.js: catálogo + as em uso + "Outra cultura" */
 const letra = k => String.fromCharCode(65 + k);
 /* o desenho na tela é redondo (1,5°); o que é gravado continua a cada 6°, como sempre (decisão a confirmar com o dono) */
 const partesPF = (cen, passo = PASSO_ARCO) => { const c = PF.cortes.slice().sort((a, b) => a - b); return c.map((r0, k) => { const r1 = k + 1 < c.length ? c[k + 1] : c[0] + 360, poly = Geo.setor(cen, PF.raio || 1, r0, c.length === 1 ? r0 + 360 : r1, passo); return { rumo0: r0, rumo1: c.length === 1 ? r0 + 360 : r1, poly, ha: Geo.areaHa(poly) }; }); };
 const alca = (k, cls) => L.divIcon({ className: 'mon-alca' + (cls ? ' ' + cls : ''), html: '<i></i>', iconSize: [44, 44], iconAnchor: [22, 22] });
 function prevPiv() {
-  const m = S.mapa, c = m.map.getCenter(), cen = [c.lat, c.lng]; PF.cen = cen; m.limpar(); const partes = PF.id ? partesEd(cen) : partesPF(cen), nm = PF.nome || 'RU', rot = k => (PF.cods ? PF.cods[k] : nm + letra(k));
+  const m = S.mapa, c = m.map.getCenter(), cen = [c.lat, c.lng]; PF.cen = cen; m.limpar(); const partes = PF.id ? partesEd(cen) : partesPF(cen), nm = PF.nome || 'RU', rot = k => (PF.cods ? PF.cods[k] : pfRot(k)); /* v0.6.24: o código do cadastro da área */
   if (PF.id && (Geo.dist(cen, PF.centro0) > 0.5 || PF.raio !== PF.raio0)) PF.mexeu = true; /* v0.6.16: mexeu no centro ou no raio */
   partes.forEach((s, k) => { L.polygon(s.poly, { color: '#fff', weight: 2, fillColor: '#d9b46a', fillOpacity: .45, interactive: false }).addTo(m.grupo); }); pivSemCultDesenha(m, cen, partes); /* v0.6.18 */
   partes.forEach((s, k) => { const mid = Geo.destino(cen, (s.rumo0 + s.rumo1) / 2, PF.raio * (partes.length > 2 ? .6 : .45)); L.marker(mid, { interactive: false, icon: L.divIcon({ className: 'mon-rot', html: '<b>' + esc(rot(k)) + '</b>', iconSize: [90, 20], iconAnchor: [45, 10] }) }).addTo(m.grupo); });
@@ -3923,30 +3944,32 @@ function prevPiv() {
 function desenhaPartesPiv(cen) { PF.arrasto = true; setTimeout(() => { PF.arrasto = false; }, 0); const m = S.mapa, pp = () => (PF.id ? partesEd(cen) : partesPF(cen)); m.grupo.eachLayer(l => { if (l instanceof L.Polygon) m.grupo.removeLayer(l); }); pp().forEach(s => L.polygon(s.poly, { color: '#fff', weight: 2, fillColor: '#d9b46a', fillOpacity: .45, interactive: false }).addTo(m.grupo)); desenhaKvPiv(pp()); }
 function desenhaKvPiv(partes) {
   const nm = PF.nome || 'RU', ha = Geo.areaPivoHa(PF.raio); if ($('#pf-c')) $('#pf-c').textContent = PF.n;
-  $('#pf-kv').innerHTML = '<span>Área total</span><b>' + virg(ha) + ' ha</b>' + partes.map((s, k) => '<span>' + esc(PF.cods ? PF.cods[k] : nm + letra(k)) + '</span><b>' + (PF.id && !PF.arrasto ? (q => virg(q, 2) + ' ha' + (Math.abs(q - s.ha) > 0.005 ? ' cultivados' : ''))(haCultParte(PF.cen || [0, 0], s.rumo0, s.rumo1, k)) : virg(s.ha) + ' ha') + ' · ' + Math.round(s.rumo1 - s.rumo0) + '°</b>').join(''); /* v0.6.18: o que é cultivado, para comparar com o contrato */
-  const usado = !PF.id && PF.nome && (nomeUsado(PF.nome) || partes.some((_, k) => nomeUsado(PF.nome + letra(k)))), fino = PF.n > 1 && partes.some(s => s.rumo1 - s.rumo0 < 5 || s.rumo1 - s.rumo0 > 355), raioRuim = !(PF.raio >= 20 && PF.raio <= 1000);
-  $('#pf-av').innerHTML = usado ? '<div class="aviso D">Já existe um pivô ou talhão com o nome ' + esc(PF.nome) + '.</div>' : fino ? '<div class="aviso D">Duas divisões estão juntas demais: cada área precisa de pelo menos 5°.</div>' : raioRuim && PF.nome ? '<div class="aviso D">Raio entre 20 e 1.000 metros.</div>' : !PF.id && PF.nome && !codigoNoPadrao(PF.nome + 'A') ? '<div class="aviso D">As áreas vão se chamar ' + esc(PF.nome) + 'A, ' + esc(PF.nome) + 'B...: sem letras e 2 números (ex.: TD14) o EFCwork não acha a fazenda.</div>' : '';
+  $('#pf-kv').innerHTML = '<span>Área total</span><b>' + virg(ha) + ' ha</b>' + partes.map((s, k) => '<span>' + esc(PF.cods ? PF.cods[k] : pfRot(k)) + '</span><b>' + (PF.id && !PF.arrasto ? (q => virg(q, 2) + ' ha' + (Math.abs(q - s.ha) > 0.005 ? ' cultivados' : ''))(haCultParte(PF.cen || [0, 0], s.rumo0, s.rumo1, k)) : virg(s.ha) + ' ha') + ' · ' + Math.round(s.rumo1 - s.rumo0) + '°</b>').join(''); /* v0.6.18: o que é cultivado, para comparar com o contrato */
+  const usado = !PF.id && PF.nome && nomeUsado(PF.nome), probA = PF.nome ? pfAreasProblema() : '', fora = pfAreasForaPadrao(), /* v0.6.24: os códigos das áreas são conferidos no cadastro de cada uma */ fino = PF.n > 1 && partes.some(s => s.rumo1 - s.rumo0 < 5 || s.rumo1 - s.rumo0 > 355), raioRuim = !(PF.raio >= 20 && PF.raio <= 1000);
+  $('#pf-av').innerHTML = usado ? '<div class="aviso D">Já existe um pivô ou talhão com o nome ' + esc(PF.nome) + '.</div>' : fino ? '<div class="aviso D">Duas divisões estão juntas demais: cada área precisa de pelo menos 5°.</div>' : raioRuim && PF.nome ? '<div class="aviso D">Raio entre 20 e 1.000 metros.</div>' : probA ? '<div class="aviso D">' + esc(probA) + '</div>' : PF.nome && fora.length ? '<div class="aviso D">' + esc(Copia.junta(fora)) + (fora.length === 1 ? ' não começa' : ' não começam') + ' com letras e 2 números (ex.: TD14A): o EFCwork não acha a fazenda.</div>' : ''; pfAreasDesenho(partes);
   if (PF.divRuim && !usado && !fino && !raioRuim) $('#pf-av').innerHTML = '<div class="aviso D">A largura da estrada nas divisas precisa de 2 a 50 metros.</div>'; /* v0.6.18 · revisor 3 */
   const aj = $('#pf-aj'); if (PF.ajTxt && (raioRuim || (PF.ajRaio != null && PF.ajRaio !== PF.raio))) PF.ajTxt = ''; /* v0.6.20 · Grok D6: o "Divisas ajustadas" era de outro raio */ if (aj && !PF.ajTxt) aj.innerHTML = ''; /* revisor 9 */
-  { const des = !PF.nome || usado || fino || raioRuim || !!PF.divRuim || (!!PF.id && !PF.mexeu), b = $('#pf-sv'); b.classList.toggle('des', des); b.setAttribute('aria-disabled', des ? 'true' : 'false'); } /* revisor D12: sem mudança, nada a salvar; v0.6.20 · Grok 112: o leitor de tela também sabe que está desligado */
+  { const des = !PF.nome || usado || !!probA || fino || raioRuim || !!PF.divRuim || (!!PF.id && !PF.mexeu), b = $('#pf-sv'); b.classList.toggle('des', des); b.setAttribute('aria-disabled', des ? 'true' : 'false'); } /* revisor D12: sem mudança, nada a salvar; v0.6.20 · Grok 112: o leitor de tela também sabe que está desligado */
 }
 I.piv = n => {
   S.mapa = Mapa.criar($('#pvmap'), { centro: (PF.id ? PF.centro0 : D.cfg.centro) || [-5.2731, -38.1547], zoom: 16, giro: true }); S.mapa.giroBotoes(null, { pos: 'top:8px' }); /* v0.6.21 */ const ma = S.mapa.map; ma.on('moveend zoomend', prevPiv);
   if (PF.id) { ma.fitBounds(L.latLngBounds(Geo.fatia(PF.centro0, PF.raio * 1.15, 0, 360)), { animate: false, padding: [26, 26] }); /* crítico 11: alças longe da borda */ ma.setView(PF.centro0, ma.getZoom(), { animate: false }); pivGuarda(); } /* v0.6.16: o centro fica na mira */
   else if (D.areas.length) { ma.fitBounds(L.latLngBounds(todosPoly()), { animate: false }); ma.setZoom(Math.min(ma.getZoom(), 16), { animate: false }); } prevPiv();
   if (PF.id) pivExtrasLiga(); /* v0.6.18 */
-  if (!PF.id) $('#pf-n').oninput = e => { PF.nome = e.target.value.trim().toUpperCase(); prevPiv(); }; $('#pf-r').oninput = e => { PF.raio = +e.target.value || 0; prevPiv(); };
+  if (!PF.id) { $('#pf-n').oninput = e => { PF.nome = e.target.value.trim().toUpperCase(); pfNomeMudou(); prevPiv(); }; pfAreasLiga(); const co = $('#pf-co'); if (co) co.oninput = () => pfCultPivoMudou(); } /* v0.6.24; revisor B2: o nome da "Outra cultura" do pivô vai para as áreas que seguem */ $('#pf-r').oninput = e => { PF.raio = +e.target.value || 0; prevPiv(); };
 };
-function mudaNPiv(d) { PF.n = Math.max(1, Math.min(4, PF.n + d)); PF.cortes = cortesIguais(PF.n).map(r => (r + (PF.cortes[0] || 0)) % 360); prevPiv(); }
+function mudaNPiv(d) { PF.n = Math.max(1, Math.min(4, PF.n + d)); PF.cortes = cortesIguais(PF.n).map(r => (r + (PF.cortes[0] || 0)) % 360); if (!PF.id) pfAreasRefaz(); prevPiv(); } /* v0.6.24: um cadastro por área */
 function salvarPivo() {
   if (PF.id) { salvarPivoEd(); return; } /* v0.6.16: editar o pivô inteiro */
   if (PF.cultOutra) PF.cult = cultEscrita('pf-co'); if (!PF.cult) { toast('Escreva o nome da cultura'); const i = $('#pf-co'); if (i) i.focus(); return; } /* v0.6.13 · ITEM 375 */
+  pfAreasLe(); { const pr = pfAreasProblema(); if (pr) { toast(pr); return; } } /* v0.6.24 · ITEM 479 */
   const m = S.mapa.map, c = m.getCenter(), cen = [+c.lat.toFixed(6), +c.lng.toFixed(6)], partes = partesPF(cen, 6), id = DB.novoId(), hoje = hojeStr();
   DB.col('pivos').set(id, { nome: PF.nome, centro: cen, raioM: PF.raio, n: PF.n, cultura: PF.cult, criadoEm: new Date().toISOString(), criadoPor: usuario() }, 'Pivô ' + PF.nome);
   partes.forEach((s, k) => { const poly = s.poly.map(p => [+p[0].toFixed(6), +p[1].toFixed(6)]), ha = +Geo.areaHa(poly).toFixed(2);
-    DB.col('talhoes').add({ codigo: PF.nome + letra(k), pivo: PF.nome, hectares: +ha.toFixed(1), cultura: PF.cult.toUpperCase(), variedade: '', ptsSolo: '', ptsFolha: '', ptsFruta: '', ativo: true,
+    const cad = pfAreaCadastro(k, ha); /* v0.6.24 · ITEM 479: código, cultura, variedade, hectares do documento e pontos de coleta de cada área */
+    DB.col('talhoes').add(Object.assign({ pivo: PF.nome, ativo: true }, cad, {
       geo: Geo.codifica(poly), geoHa: ha, geoFonte: 'pivo', geoEm: new Date().toISOString(), geoPor: usuario(), pivoGeo: { pivoId: id, rumo0: Math.round(s.rumo0 * 10) / 10, rumo1: Math.round(s.rumo1 * 10) / 10 },
-      geoP: 6, metodologia: 'padrao', prazoDias: 7, inicio: hoje, criadoEm: new Date().toISOString(), criadoPor: usuario() }, 'Talhão ' + PF.nome + letra(k)); });
+      geoP: 6, metodologia: 'padrao', prazoDias: 7, inicio: hoje, criadoEm: new Date().toISOString(), criadoPor: usuario() }), 'Talhão ' + cad.codigo); });
   S.stack.pop(); mostrar(-1); toast('Pivô ' + PF.nome + ' salvo com ' + PF.n + (PF.n === 1 ? ' área' : ' áreas'));
 }
 
@@ -5250,7 +5273,7 @@ function pivEdHTML() {
   return '<div class="tela" data-s="piv">' + topo('Editar o ' + PF.nome, 'Arraste o mapa para mudar o centro') + '<div class="form larg"><div style="position:relative;height:260px;border-radius:var(--r);overflow:hidden;border:1px solid var(--abd);flex:none" id="pvbox"><div id="pvmap" style="position:absolute;inset:0"></div><div class="mira" style="pointer-events:none"><i></i></div></div>' +
     '<p class="dica">' + (PF.livres ? 'As áreas deste pivô têm espaço entre elas: aqui mudam o centro e o raio. O ângulo de cada área muda em Editar o desenho.' : PF.n < 2 ? 'Mude o centro (movendo o mapa) e o raio.' : 'Arraste as alças da borda para mudar as divisas: as duas áreas vizinhas mudam juntas.') + '</p>' +
     '<button class="btn" data-act="usaGps">' + ico('gps') + 'Usar minha posição como centro</button><label class="fld"><span>Nome do pivô</span><input class="inp" id="pf-n" value="' + esc(PF.nome) + '" disabled></label><div id="pf-av"></div><label class="fld"><span>Raio (metros)</span><input class="inp" id="pf-r" inputmode="numeric" value="' + PF.raio + '"></label>' +
-    '<div class="kv" id="pf-kv"></div>' + pivExtrasHTML() + motivoHTML('pf-mot', '') + '</div><div class="rodape"><button class="btn" data-act="back">Cancelar</button><button class="btn pr" id="pf-sv" data-act="salvaPiv">' + ico('check') + 'Salvar pivô</button></div><div class="sheet" id="sh"></div></div>';
+    '<div class="kv" id="pf-kv"></div>' + pfCadastroEdHTML() + pivExtrasHTML() + motivoHTML('pf-mot', '') + '</div><div class="rodape"><button class="btn" data-act="back">Cancelar</button><button class="btn pr" id="pf-sv" data-act="salvaPiv">' + ico('check') + 'Salvar pivô</button></div><div class="sheet" id="sh"></div></div>';
 }
 /* sair da edição do pivô sem salvar pergunta antes */
 function pivGuarda() {
@@ -5439,16 +5462,121 @@ function pivSemCultDesenha(m, cen, partes) {
     if (!ruas.length && !cn) return; const u = Cultivo.util([q.poly], ruas, cn); (u ? u.fora : []).forEach(f => L.polygon(f, { color: '#fff', weight: 1, dashArray: '3 4', fillColor: '#2b2a25', fillOpacity: .62, interactive: false }).addTo(m.grupo)); });
 }
 
+/* ===== telas15.js ===== */
+/* Monitoramento · telas15.js — v0.6.24 · cadastro de talhão em cada partição do pivô (ITEM 479; respostas padrão aprovadas
+   pelo dono em 11/12/2026, 04h52).
+   No Novo pivô, cada área ganha o cadastro do Novo talhão, preenchido ali mesmo:
+   - Código: sugerido como pivô + letra (TD14A...), digitado à mão no formato do EFCwork; o que ninguém digitou acompanha o nome do pivô;
+   - Cultura: começa com a do pivô; a que for mudada à mão fica (cada área pode ter a sua);
+   - Variedade (opcional) e Hectares do documento (em branco vale o do desenho, como antes);
+   - Pontos de coleta por hectare (solo, folha e fruto, opcionais): uma linha só, que vale para todas as áreas do pivô.
+   O contrato continua no pivô (editor do pivô inteiro, v0.6.18).
+   No editor do pivô inteiro, o cadastro de cada área só aparece: o cadastro de um talhão que já existe é do EFCwork e não muda
+   no Monitoramento (regra 11; é o mesmo de "marcar o lugar grava só o desenho"). Prefixo dos campos: pa- (área) e pf- (pivô). */
+/* deixa a lista de áreas do mesmo tamanho do número de áreas; as novas começam com o código e a cultura sugeridos */
+function pfAreasAjusta() {
+  if (!Array.isArray(PF.areas)) PF.areas = [];
+  while (PF.areas.length < PF.n) PF.areas.push({ cod: '', codMao: false, cult: PF.cult || 'Acerola', cultMao: false, cultOutra: false, varied: '', ha: '' });
+  PF.areas.length = PF.n;
+  PF.areas.forEach((a, k) => { if (!a.codMao) a.cod = pfSugerido(k); if (!a.cultMao) pfSegueCult(a); });
+}
+/* o código sugerido (pivô + letra; sem nome do pivô ainda, nada) e a cultura de quem segue o pivô (revisor B2: também "Outra cultura", com o nome escrito) */
+const pfSugerido = k => (PF.nome ? PF.nome + letra(k) : '');
+function pfSegueCult(a) { if (PF.cultOutra) { a.cultOutra = true; a.cult = cultEscrita('pf-co'); } else { a.cultOutra = false; a.cult = PF.cult || a.cult; } }
+/* comparar códigos sem espaços e sem diferença de maiúscula (revisor B7: "TD 14A" é o mesmo que "TD14A") */
+const pfChave = c => String(c || '').replace(/\s+/g, '').toUpperCase();
+/* o código que vale para a área k (o digitado; sem nada digitado, o sugerido) */
+const pfCod = k => { const a = PF.areas && PF.areas[k]; return a ? String(a.cod || '').trim().toUpperCase() : (PF.nome || 'RU') + letra(k); };
+/* o rótulo no mapa e na lista (revisor B8: sem nome ainda, RU + letra, como antes) */
+const pfRot = k => pfCod(k) || (PF.nome || 'RU') + letra(k);
+/* lê o que está nos campos (antes de redesenhar o bloco ou de salvar) */
+function pfAreasLe() {
+  if (!Array.isArray(PF.areas)) return;
+  PF.areas.forEach((a, k) => { const c = $('#pa-c' + k), v = $('#pa-v' + k), h = $('#pa-h' + k); if (c) a.cod = c.value.trim().toUpperCase(); if (v) a.varied = v.value.trim(); if (h) a.ha = h.value.trim(); if (a.cultOutra) a.cult = cultEscrita('pa-co' + k); });
+  PF.pts = ['ps', 'pf', 'pr'].map(id => { const e = $('#pf-' + id); return e ? e.value.trim() : ''; });
+}
+function pfAreaHTML(a, k) {
+  const it = culturasItens(a.cultOutra ? '' : a.cult);
+  return '<div class="pf-area" data-k="' + k + '"><b class="pf-at">Área ' + letra(k) + '<small id="pa-d' + k + '"></small></b>' +
+    '<label class="fld"><span>Código do talhão</span><input class="inp" id="pa-c' + k + '" value="' + esc(a.cod) + '" autocomplete="off" style="text-transform:uppercase" placeholder="Ex.: TD14A"></label>' +
+    ddHTML('pac' + k, 'Cultura', it, a.cultOutra ? OUTRA_CULT : a.cult) + cultOutraHTML('pa-co' + k, a.cultOutra).replace(' placeholder=', ' value="' + esc(a.cultOutra ? a.cult : '') + '" placeholder=') + /* revisor B1: o nome escrito volta ao redesenhar */
+    '<div class="lin"><label class="fld" style="flex:1"><span>Variedade (opcional)</span><input class="inp" id="pa-v' + k + '" value="' + esc(a.varied) + '" autocomplete="off"></label>' +
+    '<label class="fld" style="flex:1"><span>Hectares do documento</span><input class="inp" id="pa-h' + k + '" inputmode="decimal" value="' + esc(a.ha) + '"></label></div></div>';
+}
+/* o bloco inteiro do Novo pivô: um cadastro por área e a linha dos pontos de coleta */
+function pfAreasHTML() {
+  pfAreasAjusta(); const pt = PF.pts || ['', '', ''], cp = (id, rot, v) => '<label class="fld" style="flex:1"><span>' + rot + '</span><input class="inp" id="pf-' + id + '" inputmode="numeric" value="' + esc(v) + '"></label>';
+  return '<div class="fld"><span>Cadastro de cada área</span><p class="dica" style="margin:0">Hectares do documento: se deixar em branco, vale a área do desenho.</p></div><div id="pf-areas">' + PF.areas.map(pfAreaHTML).join('') + '</div>' +
+    '<div class="fld"><span>Pontos de coleta por hectare (opcional, para todas as áreas)</span><div class="lin">' + cp('ps', 'Solo', pt[0]) + cp('pf', 'Folha', pt[1]) + cp('pr', 'Fruto', pt[2]) + '</div></div>';
+}
+/* redesenha só os cadastros (depois de mudar o número de áreas ou a cultura do pivô), sem perder o que foi digitado */
+function pfAreasRefaz(jaLeu) { const w = $('#pf-areas'); if (!w) return; if (!jaLeu) pfAreasLe(); pfAreasAjusta(); w.innerHTML = PF.areas.map(pfAreaHTML).join(''); pfAreasLiga(); }
+function pfAreasLiga() {
+  (PF.areas || []).forEach((a, k) => {
+    const c = $('#pa-c' + k), v = $('#pa-v' + k), h = $('#pa-h' + k), co = $('#pa-co' + k);
+    if (c) c.oninput = () => { a.cod = c.value.trim().toUpperCase(); a.codMao = a.cod !== '' && a.cod !== pfSugerido(k); desenhaKvPiv(partesPF(PF.cen || [0, 0])); prevRot(); }; /* revisor B3: apagado volta a seguir o nome do pivô */
+    if (v) v.oninput = () => { a.varied = v.value.trim(); };
+    if (h) h.oninput = () => { a.ha = h.value.trim(); desenhaKvPiv(partesPF(PF.cen || [0, 0])); };
+    if (co) co.oninput = () => { a.cult = cultEscrita('pa-co' + k); desenhaKvPiv(partesPF(PF.cen || [0, 0])); };
+  });
+  ['ps', 'pf', 'pr'].forEach(id => { const e = $('#pf-' + id); if (e) e.oninput = () => { pfAreasLe(); desenhaKvPiv(partesPF(PF.cen || [0, 0])); }; });
+}
+/* o nome do pivô mudou: os códigos que ninguém digitou vão junto (sem redesenhar o bloco: o foco fica onde está) */
+function pfNomeMudou() { if (!Array.isArray(PF.areas)) return; PF.areas.forEach((a, k) => { if (a.codMao) return; a.cod = pfSugerido(k); const c = $('#pa-c' + k); if (c) c.value = a.cod; }); }
+/* a cultura do pivô mudou: as áreas que ninguém mudou vão junto */
+function pfCultPivoMudou() { if (!Array.isArray(PF.areas) || PF.id) return; pfAreasLe(); PF.areas.forEach(a => { if (!a.cultMao) pfSegueCult(a); }); pfAreasRefaz(true); } /* revisor B2: com "Outra cultura" no pivô, as áreas mostram o mesmo nome que vão gravar */
+/* a cultura de uma área foi escolhida na lista */
+function pfCultArea(k, v) {
+  const a = PF.areas && PF.areas[k]; if (!a) return; pfAreasLe(); a.cultMao = true; a.cultOutra = v === OUTRA_CULT; a.cult = a.cultOutra ? '' : v;
+  const w = $('#pa-co' + k + '-w'); escondeSuave(w, !a.cultOutra); if (a.cultOutra) setTimeout(() => { const i = w && w.querySelector('input'); if (i) i.focus(); }, 0);
+  desenhaKvPiv(partesPF(PF.cen || [0, 0]));
+}
+/* os rótulos das áreas no mapa usam os códigos do cadastro */
+function prevRot() { const m = S.mapa; if (!m || PF.id) return; const els = document.querySelectorAll('#pvmap .mon-rot b'); els.forEach((e, k) => { e.textContent = pfRot(k); }); }
+/* o que impede salvar o Novo pivô por causa do cadastro das áreas ('' = nada) */
+function pfAreasProblema() {
+  if (PF.id || !Array.isArray(PF.areas)) return '';
+  const cods = PF.areas.map((_, k) => pfCod(k));
+  const k0 = cods.findIndex(c => !c); if (k0 >= 0) return 'Escreva o código do talhão da área ' + letra(k0) + '.';
+  const k1 = cods.findIndex(c => pfChave(c).length < 2); if (k1 >= 0) return 'O código da área ' + letra(k1) + ' precisa ter pelo menos 2 letras ou números.';
+  const ch = cods.map(pfChave), rep = cods.find((c, k) => ch.indexOf(ch[k]) !== k); if (rep) return 'O código ' + rep + ' está repetido em duas áreas: cada área precisa do seu.';
+  const usados = new Set(D.talhoes.map(t => pfChave(t.codigo)).concat(D.pivos.map(p => pfChave(p.nome)))), us = cods.find(c => usados.has(pfChave(c)));
+  if (us) return 'Já existe um talhão ou pivô com o código ' + us + ' (mesmo desativado, o código não pode repetir).';
+  if (PF.nome && ch.some(c => c === pfChave(PF.nome))) return 'O código de uma área não pode ser o nome do pivô (' + PF.nome + ').';
+  const kc = PF.areas.findIndex(a => a.cultOutra && !a.cult); if (kc >= 0) return 'Escreva o nome da cultura da área ' + letra(kc) + '.';
+  const kh = PF.areas.findIndex(a => String(a.ha || '').trim() !== '' && !(Math.round(numBR(a.ha) * 100) >= 1 && numBR(a.ha) <= 10000)); /* revisor B4: o que se grava (2 casas) não pode dar zero */ if (kh >= 0) return 'Hectares do documento da área ' + letra(kh) + ': use um número maior que zero (ex.: 4,5).';
+  if ((PF.pts || []).some(v => v !== '' && !(/^\d{1,3}$/.test(v) && +v > 0))) return /* revisor B6: só número inteiro (sem 1e1 nem 0x10) */ 'Pontos de coleta por hectare: use um número de 1 a 999.';
+  return '';
+}
+/* código fora do padrão do EFCwork: só avisa (não impede salvar), como antes */
+const pfAreasForaPadrao = () => (PF.id || !Array.isArray(PF.areas) ? [] : PF.areas.map((_, k) => pfCod(k)).filter(c => c.length >= 2 && !codigoNoPadrao(c)));
+/* os hectares do desenho de cada área, como sugestão no campo dos hectares do documento */
+function pfAreasDesenho(partes) { if (PF.id) return; partes.forEach((s, k) => { const h = $('#pa-h' + k), d = $('#pa-d' + k); if (h) h.placeholder = virg(+s.ha.toFixed(1), 1); if (d) d.textContent = virg(s.ha, 2) + ' ha no desenho · ' + Math.round(s.rumo1 - s.rumo0) + '°'; }); }
+/* o cadastro gravado de cada área (Novo pivô) */
+function pfAreaCadastro(k, haDesenho) {
+  const a = PF.areas[k], h = numBR(a.ha), pn = v => (v === '' || v == null ? '' : parseInt(v, 10)), pt = PF.pts || ['', '', ''];
+  return { codigo: pfCod(k), hectares: h > 0 ? Math.round(h * 100) / 100 : +haDesenho.toFixed(1), cultura: String((a.cultMao ? a.cult : PF.cult) || a.cult || '').toUpperCase(), /* a que ninguém mudou segue a do pivô (até a escrita à mão) */ variedade: String(a.varied || '').trim().toUpperCase(), ptsSolo: pn(pt[0]), ptsFolha: pn(pt[1]), ptsFruta: pn(pt[2]) };
+}
+/* editor do pivô inteiro: o cadastro de cada área, só para ver */
+function pfCadastroEdHTML() {
+  if (!PF.id) return ''; const ts = (PF.setIds || []).map(id => D.talhoes.find(x => x.id === id));
+  return '<div class="fld"><span>Cadastro de cada área</span><div class="kv" id="pf-cad">' + ts.map((t, k) => !t ? '' : '<span>' + esc(t.codigo || letra(k)) + '</span><b>' + esc(capital(t.cultura) || 'sem cultura') + (t.variedade ? ' · ' + esc(capital(t.variedade)) : '') + ' · ' + virg(+t.hectares || 0, 2) + ' ha do documento</b>').join('') + '</div>' +
+    '<p class="dica" style="margin:0">O código, a cultura, a variedade e os hectares do documento são os do cadastro do EFCwork (o sistema da fazenda) e não mudam aqui.</p></div>';
+}
+
 /* ===== copia.js ===== */
-/* Monitoramento · copia.js — cópia de segurança do que ainda não foi para a nuvem (v0.6.4, 23/11/2026). Prefixo: Copia.
+/* Monitoramento · copia.js — cópia de segurança (v0.6.4, 23/11/2026; v0.6.23, 10/12/2026). Prefixo: Copia.
    A cópia é um arquivo .json que vai para a pasta Downloads do celular (fora do navegador): se alguém limpar os dados do
    navegador, o celular quebrar ou for trocado, "Abrir uma cópia" devolve tudo ao app, sem duplicar (cada coisa tem o seu número).
    Entra na cópia: as visitas da caixa de saída (esperando a nuvem), a visita em aberto (rascunho e fotos) e o que está
    na fila de envio com conteúdo (anotações, talhões, pragas...).
-   Uso: Copia.montar({ versao, modo, banco, visitas, aberta, fila, em }) → objeto; Copia.texto(c) → texto do arquivo;
-        Copia.ler(texto) → { ok, c } ou { ok: false, erro }; Copia.resumo(c) → contagens; Copia.nome(ms) → nome do arquivo. */
+   v0.6.23 · ITEM 452: na demonstração não existe nuvem, então a cópia leva também o banco inteiro do aparelho ("tudo":
+   cada coleção com os seus registros). Formato 2; as cópias do formato 1 continuam abrindo.
+   Uso: Copia.montar({ versao, modo, banco, visitas, aberta, fila, tudo, em }) → objeto; Copia.texto(c) → texto do arquivo;
+        Copia.ler(texto) → { ok, c } ou { ok: false, erro }; Copia.resumo(c) → contagens; Copia.nome(ms) → nome do arquivo;
+        Copia.igual(a, b) → os dois registros têm o mesmo conteúdo (sem olhar a ordem dos campos nem o carimbo "srv"). */
 const Copia = (function () {
-  const TIPO = 'monitoramento-copia', V = 1;
+  const TIPO = 'monitoramento-copia', V = 2, V_MIN = 1; /* v0.6.23: 2 = com o banco inteiro; 1 (v0.6.4 a v0.6.22) ainda abre */
   const limpa = o => JSON.parse(JSON.stringify(o == null ? null : o));
   const doisD = n => (n < 10 ? '0' : '') + n;
   /* horário local do aparelho, para o nome do arquivo bater com o relógio da pessoa */
@@ -5460,32 +5588,46 @@ const Copia = (function () {
     const naCaixa = {}; visitas.forEach(x => { naCaixa[x.col + '/' + x.id] = 1; });
     const fila = (o.fila || []).filter(x => x && x.carga && x.carga.id && x.carga.col && !naCaixa[x.carga.col + '/' + x.carga.id]).map(x => ({ t: x.t, d: x.d, op: x.carga.op === 'update' ? 'update' : 'set', col: x.carga.col, id: x.carga.id, doc: limpa(x.carga.doc) }));
     const ab = o.aberta && o.aberta.rascunho ? { rascunho: limpa(o.aberta.rascunho), fotos: limpa(o.aberta.fotos || {}) } : null;
-    return { tipo: TIPO, v: V, versao: o.versao || '', modo: o.modo || '', banco: o.banco || '', em: new Date(o.em || Date.now()).toISOString(), visitas: visitas, aberta: ab, fila: fila };
+    const c = { tipo: TIPO, v: V, versao: o.versao || '', modo: o.modo || '', banco: o.banco || '', em: new Date(o.em || Date.now()).toISOString(), visitas: visitas, aberta: ab, fila: fila };
+    /* v0.6.23 · o banco inteiro (só quando quem chama manda: na demonstração) */
+    /* revisor A5: a visita da caixa vai uma vez só (na caixa, que é de onde ela volta); revisor A7: formato 2 só com o banco inteiro */
+    if (o.tudo) { c.v = V; c.tudo = {}; Object.keys(o.tudo).forEach(k => { c.tudo[k] = (o.tudo[k] || []).filter(x => x && x.id && !naCaixa[k + '/' + x.id]).map(limpa); }); }
+    else c.v = 1;
+    return c;
   }
   const texto = c => JSON.stringify(c);
   function ler(t) {
     let c; try { c = JSON.parse(String(t || '').replace(/^﻿/, '')); } catch (e) { return { ok: false, erro: 'Este arquivo não é uma cópia do Monitoramento (não deu para ler).' }; }
     if (!c || c.tipo !== TIPO) return { ok: false, erro: 'Este arquivo não é uma cópia do Monitoramento.' };
-    if (c.v !== V) return { ok: false, erro: 'Esta cópia é de uma versão mais nova do app. Atualize o app e abra de novo.' };
+    /* v0.6.23 · ITEM 453: formato mais novo e formato que o app não conhece têm mensagens diferentes */
+    if (typeof c.v === 'number' && c.v > V) return { ok: false, erro: 'Esta cópia é de uma versão mais nova do app. Atualize o app e abra de novo.' };
+    if (typeof c.v !== 'number' || c.v < V_MIN || Math.floor(c.v) !== c.v) return { ok: false, erro: 'Esta cópia tem um formato antigo que o app não conhece. Ela não entra aqui.' };
     if (!Array.isArray(c.visitas) || !Array.isArray(c.fila)) return { ok: false, erro: 'A cópia está incompleta (o arquivo pode ter sido cortado).' };
     if (c.visitas.some(x => !x || !x.id || !x.col || !x.doc) || c.fila.some(x => !x || !x.id || !x.col)) return { ok: false, erro: 'A cópia está incompleta (o arquivo pode ter sido cortado).' };
+    if (c.tudo != null && (typeof c.tudo !== 'object' || Array.isArray(c.tudo) || Object.keys(c.tudo).some(k => !Array.isArray(c.tudo[k]) || c.tudo[k].some(x => !x || typeof x !== 'object' || !x.id)))) return { ok: false, erro: 'A cópia está incompleta (o arquivo pode ter sido cortado).' };
     return { ok: true, c: c };
   }
   function resumo(c) {
     const ab = c && c.aberta && c.aberta.rascunho, nf = ab ? Object.keys(c.aberta.fotos || {}).reduce((s, k) => s + ((c.aberta.fotos[k] || []).length), 0) : 0;
+    const t = c && c.tudo, cad = t ? Object.keys(t).reduce((s, k) => s + (k === 'visitas' ? 0 : t[k].length), 0) : 0, salvas = t && t.visitas ? t.visitas.length : 0;
     return { visitas: c ? c.visitas.length : 0, aberta: !!ab, abertaArea: ab ? ab.areaId : null, abertaPontos: ab ? (ab.pontos || []).length : 0, abertaFotos: nf, fila: c ? c.fila.length : 0,
-      total: c ? c.visitas.length + (ab ? 1 : 0) + c.fila.length : 0 };
+      tudo: !!t, cadastros: cad, salvas: salvas,
+      total: c ? c.visitas.length + (ab ? 1 : 0) + c.fila.length + cad + salvas : 0 };
   }
   /* frase do que há para guardar: "2 visitas, a visita em aberto do TD03 e 1 anotação ou cadastro" */
-  function frase(r, nomeArea) {
-    const p = [];
-    if (r.visitas) p.push(r.visitas + (r.visitas === 1 ? ' visita esperando a nuvem' : ' visitas esperando a nuvem'));
+  function frase(r, nomeArea, demo) {
+    const p = [], esp = demo ? ' esperando o sinal' : ' esperando a nuvem';
+    if (r.tudo) p.push(r.cadastros + (r.cadastros === 1 ? ' cadastro' : ' cadastros') + ' e ' + r.salvas + (r.salvas === 1 ? ' visita salva' : ' visitas salvas') + ' neste celular');
+    if (r.visitas) p.push(r.visitas + (r.visitas === 1 ? ' visita' : ' visitas') + esp);
     if (r.aberta) p.push('a visita em aberto' + (nomeArea ? ' do ' + nomeArea : ''));
     if (r.fila) p.push(r.fila + (r.fila === 1 ? ' anotação ou cadastro na fila' : ' anotações ou cadastros na fila'));
     return junta(p);
   }
+  /* v0.6.23 · mesmo conteúdo? (ordem dos campos e o carimbo do servidor "srv" não contam) */
+  const canon = o => (Array.isArray(o) ? '[' + o.map(canon).join(',') + ']' : o && typeof o === 'object' ? '{' + Object.keys(o).filter(k => k !== 'srv' && o[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + canon(o[k])).join(',') + '}' : JSON.stringify(o === undefined ? null : o));
+  const igual = (a, b) => canon(a) === canon(b);
   const junta = p => (p.length > 1 ? p.slice(0, -1).join(', ') + ' e ' + p[p.length - 1] : (p[0] || ''));
-  return { TIPO, V, nome, montar, texto, ler, resumo, frase, junta };
+  return { TIPO, V, V_MIN, nome, montar, texto, ler, resumo, frase, junta, igual };
 })();
 if (typeof module !== 'undefined') module.exports = Copia;
 
@@ -5530,13 +5672,20 @@ if (typeof module !== 'undefined') module.exports = Bat;
 /* Monitoramento · telas4.js — cópia de segurança (fazer, enviar, abrir) e a regra da bateria (v0.6.4, 23/11/2026).
    A cópia junta o que ainda não foi para a nuvem (Copia.montar) e vai para a pasta Downloads; depois dá para mandar ao
    Drive, WhatsApp ou e-mail pelo compartilhar do Android. "Abrir uma cópia" devolve ao app sem duplicar.
-   A regra da bateria (Bat.decidir) só vale no celular, quando o navegador informa a bateria (Chrome do Android). */
+   A regra da bateria (Bat.decidir) só vale no celular, quando o navegador informa a bateria (Chrome do Android).
+   v0.6.23 · ITEM 452: na demonstração não existe nuvem (tudo fica só neste celular): a cópia leva o banco inteiro, sai
+   sempre e, ao abrir, mostra o que falta e o que está diferente do app para a pessoa escolher. ITEM 453: o banco tem nome fixo
+   (BANCO_DEMO) e as mensagens dizem o motivo certo quando a cópia é de outro banco ou de formato antigo. */
 const BATV = { api: false, nivel: null, carregando: false, tela: null, faixa: null, arquivo: null, nomeArq: '', guardou: null, fazendo: false };
 const BAT_CHAVE = 'monitoramento-bateria';
 const batFeita = () => { try { const o = JSON.parse(localStorage.getItem(BAT_CHAVE) || 'null'); return o && (o.feita === 15 || o.feita === 10) ? o.feita : null; } catch (e) { return null; } };
 const batMarca = f => { try { if (f == null) localStorage.removeItem(BAT_CHAVE); else localStorage.setItem(BAT_CHAVE, JSON.stringify({ feita: f, em: Date.now() })); } catch (e) {} };
-const modoCopia = () => (Mon.modoLocal ? 'demonstracao' : 'nuvem'), bancoCopia = () => (Mon.modoLocal ? ((Mon.op && Mon.op.banco) || 'monitoramento-demo-v6') : 'nuvem' + projetoNuvem());
+const modoCopia = () => (Mon.modoLocal ? 'demonstracao' : 'nuvem'), bancoCopia = () => (Mon.modoLocal ? ((Mon.op && Mon.op.banco) || BANCO_DEMO) : 'nuvem' + projetoNuvem());
 /* revisor K: no modo nuvem, a cópia leva o projeto do Firebase (cópia de outra fazenda não entra) */
+/* v0.6.23 · frase para "não há nada esperando": na demonstração não existe nuvem */
+const nadaEsperando = () => (Mon.modoLocal ? 'Não há visita nem anotação esperando o sinal.' : 'Tudo já foi para a nuvem.');
+/* v0.6.23 · pede ao navegador para guardar de vez (o pedido vale mais quando vem de um toque da pessoa) */
+const pedeGuardarDeVez = () => { try { const st = navigator.storage; if (st && st.persist) st.persist().then(() => { if ($('#esp')) refEspaco(); }).catch(() => {}); } catch (e) {} }; /* revisor A16: chamado direto no toque, sem esperar nada antes */
 const projetoNuvem = () => { try { const f = Mon.op && Mon.op.fdb, o = f && f.app && f.app.options; return o && o.projectId ? ':' + o.projectId : ''; } catch (e) { return ''; } };
 
 /* o rascunho da visita em aberto como está no aparelho (sem os filtros de guardada(): uma visita velha também entra) */
@@ -5552,7 +5701,9 @@ async function abertaParaCopia() {
    fotos que não puderam ser lidas são contadas e aparecem no aviso */
 async function montaCopia() {
   let vis = []; if (SAIDA) { try { vis = await SAIDA.lista(); } catch (e) { throw new Error('não deu para ler as visitas guardadas no celular. Tente de novo'); } }
-  const ab = await abertaParaCopia(), c = Copia.montar({ versao: VERSAO, modo: modoCopia(), banco: bancoCopia(), visitas: vis, aberta: ab, fila: DB.fila.lista() });
+  /* v0.6.23 · ITEM 452: na demonstração vai também o banco inteiro (cadastros, visitas salvas, anotações, histórico) */
+  let tudo = null; if (Mon.modoLocal) { tudo = {}; try { for (const n of Dados.COLECOES) tudo[n] = await DB.col(n).all(); } catch (e) { throw new Error('não deu para ler os cadastros guardados no celular. Tente de novo'); } }
+  const ab = await abertaParaCopia(), c = Copia.montar({ versao: VERSAO, modo: modoCopia(), banco: bancoCopia(), visitas: vis, aberta: ab, fila: DB.fila.lista(), tudo: tudo });
   c.faltamFotos = ab ? ab.faltam : 0; return c;
 }
 /* quanto há para guardar agora (a regra da bateria só obriga se houver alguma coisa) */
@@ -5563,6 +5714,7 @@ async function contaPendente() { const vis = SAIDA ? await SAIDA.lista().catch((
 /* baixa o arquivo; devolve { nome, r } ou lança erro */
 async function fazerCopia() {
   const c = await montaCopia(), r = Copia.resumo(c), nome = Copia.nome(Date.now()), falta = c.faltamFotos || 0; delete c.faltamFotos; const txt = Copia.texto(c); r.faltamFotos = falta;
+  r.bytes = txt.length; /* v0.6.23 · revisor A6: o tamanho aparece em "Cópia feita" */
   const blob = new Blob([txt], { type: 'application/json' }), url = URL.createObjectURL(blob), a = document.createElement('a');
   a.href = url; a.download = nome; a.rel = 'noopener'; a.style.display = 'none'; document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 4000);
@@ -5577,7 +5729,7 @@ async function enviarCopia() {
 }
 
 /* ---- Sincronização · Cópia de segurança ---- */
-const copiaSecao = () => '<div id="cps" style="border:1px solid var(--abd);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:10px"><div><b>Cópia de segurança</b><small id="cps-t" style="display:block;color:var(--atx3);font-size:12.5px">Guarda num arquivo o que ainda não foi para a nuvem. Serve se o navegador for limpo ou o celular for trocado.</small></div>' +
+const copiaSecao = () => '<div id="cps" style="border:1px solid var(--abd);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:10px"><div><b>Cópia de segurança</b><small id="cps-t" style="display:block;color:var(--atx3);font-size:12.5px">' + (Mon.modoLocal ? 'Guarda num arquivo tudo o que está neste celular: cadastros, visitas e anotações. Serve se o navegador for limpo ou o celular for trocado.' : 'Guarda num arquivo o que ainda não foi para a nuvem. Serve se o navegador for limpo ou o celular for trocado.') + '</small></div>' +
   '<div class="lin"><button class="btn" data-act="copiaFaz">' + ico('baixar') + 'Fazer a cópia</button><button class="btn" data-act="copiaAbre">' + ico('abrir') + 'Abrir uma cópia</button></div><small id="cps-b" style="color:var(--atx3);font-size:12.5px">' + batLinha() + '</small></div>';
 function batLinha() {
   if (SO_PC()) return 'A regra da bateria vale só no celular.';
@@ -5587,12 +5739,13 @@ function batLinha() {
 const refCopiaSecao = () => { const b = $('#cps-b'); if (b) b.textContent = batLinha(); };
 async function copiaPelaSync() {
   if (BATV.fazendo) return; BATV.fazendo = true; const bt = $('[data-act=copiaFaz]'); if (bt) bt.classList.add('des');
-  try { const n = await pendente(); if (!n) { toast('Nada para copiar: tudo já foi para a nuvem'); return; }
+  pedeGuardarDeVez(); /* v0.6.23 · ITEM 452 */
+  try { if (!Mon.modoLocal) { const n = await pendente(); if (!n) { toast('Nada para copiar: tudo já foi para a nuvem'); return; } } /* v0.6.23: na demonstração a cópia sai sempre (leva o banco inteiro) */
     shCopiaFeita(await fazerCopia());
   } catch (e) { toast('Não deu para fazer a cópia: ' + ((e && e.message) || e)); }
   finally { BATV.fazendo = false; const b2 = $('[data-act=copiaFaz]'); if (b2) b2.classList.remove('des'); }
 }
-function shCopiaFeita(f) { sheet('gsh2', '<div class="top"><button class="ib" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button><h1>Cópia feita<small>' + esc(f.nome) + '</small></h1></div><div class="form"><p style="margin:0">' + esc(Copia.frase(f.r, nomeAberta(f.r))) + '. O arquivo está na pasta Downloads do celular.' + esc(avisoFalta(f.r)) + '</p>' + (podeEnviar() ? '<div class="lin"><button class="btn" data-act="copiaEnvia">' + ico('enviar') + 'Enviar para o Drive ou WhatsApp</button></div>' : '') + '</div>'); }
+function shCopiaFeita(f) { sheet('gsh2', '<div class="top"><button class="ib" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button><h1>Cópia feita<small>' + esc(f.nome) + (f.r.bytes ? ' · ' + tamTxt(f.r.bytes) : '') + '</small></h1></div><div class="form"><p style="margin:0">' + esc(Copia.frase(f.r, nomeAberta(f.r), Mon.modoLocal)) + '. O arquivo está na pasta Downloads do celular.' + esc(avisoFalta(f.r)) + '</p>' + (podeEnviar() ? '<div class="lin"><button class="btn" data-act="copiaEnvia">' + ico('enviar') + 'Enviar para o Drive ou WhatsApp</button></div>' : '') + '</div>'); }
 const nomeAberta = r => { if (!r.aberta) return ''; const a = area(r.abertaArea); return a ? a.nome : ''; };
 
 /* ---- Abrir uma cópia: mostra o que tem e devolve ao app ---- */
@@ -5601,16 +5754,73 @@ function abrirCopia() { const i = $('#copin'); if (!i) return; i.value = ''; i.c
 async function copiaEscolhida(arq) {
   if (!arq) return; let t; try { t = await arq.text(); } catch (e) { toast('Não deu para ler o arquivo'); return; }
   const r = Copia.ler(t); if (!r.ok) { toast(r.erro); return; }
-  if (r.c.modo !== modoCopia() || r.c.banco !== bancoCopia()) { toast(r.c.modo === 'demonstracao' ? 'Esta cópia é da demonstração e não entra no app da fazenda' : 'Esta cópia é do app da fazenda e não entra na demonstração'); return; }
-  COPIA_LIDA = r.c; const s = Copia.resumo(r.c), em = new Date(r.c.em), dia = fmtD(new Date(em - em.getTimezoneOffset() * 60000).toISOString().slice(0, 10)) + ' às ' + em.toTimeString().slice(0, 5), a = s.aberta ? area(s.abertaArea) : null; /* revisor J: o dia também no horário local */
+  if (r.c.modo !== modoCopia()) { toast(r.c.modo === 'demonstracao' ? 'Esta cópia é da demonstração e não entra no app da fazenda' : 'Esta cópia é do app da fazenda e não entra na demonstração'); return; }
+  /* v0.6.23 · ITEM 453: mesmo modo, banco diferente: dizer o motivo certo */
+  if (r.c.banco !== bancoCopia()) { toast(Mon.modoLocal ? 'Esta cópia é de outra demonstração (' + (r.c.banco || 'sem nome') + ') e não entra nesta. Use uma cópia feita neste celular, nesta demonstração' : 'Esta cópia é de outra fazenda (outro projeto da nuvem) e não entra aqui'); return; }
+  /* revisor A15: o banco inteiro só entra na demonstração (no app da fazenda quem guarda é a nuvem); A12: coleção que o app não conhece fica de fora */
+  let fora = 0; if (r.c.tudo) { if (!Mon.modoLocal) delete r.c.tudo; else Object.keys(r.c.tudo).forEach(k => { if (Dados.COLECOES.indexOf(k) < 0) { fora += r.c.tudo[k].length; delete r.c.tudo[k]; } }); }
+  let dif = null; if (r.c.tudo) { try { dif = await comparaTudo(r.c.tudo); } catch (e) { toast('Não deu para ler o que já está no app. Tente de novo'); return; } dif.fora = fora; }
+  COPIA_LIDA = r.c; COPIA_LIDA._dif = dif; const s = Copia.resumo(r.c), em = new Date(r.c.em), dia = fmtD(new Date(em - em.getTimezoneOffset() * 60000).toISOString().slice(0, 10)) + ' às ' + em.toTimeString().slice(0, 5), a = s.aberta ? area(s.abertaArea) : null; /* revisor J: o dia também no horário local */
+  if (dif) { sheet('gsh2', previaTudo(dia, s, dif, a)); return; }
+  const esp = Mon.modoLocal ? 'esperando o sinal' : 'esperando a nuvem';
   sheet('gsh2', '<div class="top"><button class="ib" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button><h1>Abrir a cópia<small>Feita em ' + esc(dia) + '</small></h1></div><div class="form">' +
-    (s.total ? '<div class="kv"><span>Visitas esperando a nuvem</span><b>' + s.visitas + '</b><span>Visita em aberto</span><b>' + (s.aberta ? esc(a ? a.nome : 'área que não existe mais') + ' · ' + s.abertaPontos + (s.abertaPontos === 1 ? ' ponto' : ' pontos') : 'nenhuma') + '</b><span>Anotações e cadastros</span><b>' + s.fila + '</b></div>' +
-      '<p style="margin:0;color:var(--atx3);font-size:13px">Nada fica repetido: volta só o que não está no app (cada coisa tem o seu número). Uma visita que já foi salva não volta a ficar aberta.' + (r.c.fila.some(x => x.op === 'update') ? ' As alterações de cadastro que estavam esperando a nuvem voltam por cima.' : '') + '</p><div class="lin"><button class="btn" data-act="fecha">Cancelar</button><button class="btn pr" data-act="copiaDevolve">Devolver ao app</button></div>'
-      : '<p style="margin:0">Esta cópia está vazia: quando ela foi feita, tudo já tinha ido para a nuvem.</p><div class="lin"><button class="btn" data-act="fecha">Fechar</button></div>') + '</div>');
+    (s.total ? '<div class="kv"><span>Visitas ' + esp + '</span><b>' + s.visitas + '</b><span>Visita em aberto</span><b>' + (s.aberta ? esc(a ? a.nome : 'área que não existe mais') + ' · ' + s.abertaPontos + (s.abertaPontos === 1 ? ' ponto' : ' pontos') : 'nenhuma') + '</b><span>Anotações e cadastros</span><b>' + s.fila + '</b></div>' +
+      '<p style="margin:0;color:var(--atx3);font-size:13px">Nada fica repetido: volta só o que não está no app (cada coisa tem o seu número). Uma visita que já foi salva não volta a ficar aberta.' + (r.c.fila.some(x => x.op === 'update') ? ' As alterações de cadastro que estavam ' + esp + ' voltam por cima.' : '') + '</p><div class="lin"><button class="btn" data-act="fecha">Cancelar</button><button class="btn pr" data-act="copiaDevolve">Devolver ao app</button></div>'
+      : '<p style="margin:0">Esta cópia está vazia: quando ela foi feita, ' + (Mon.modoLocal ? 'não havia nada esperando o sinal.' : 'tudo já tinha ido para a nuvem.') + '</p><div class="lin"><button class="btn" data-act="fecha">Fechar</button></div>') + '</div>');
 }
-async function devolverCopia() {
-  const c = COPIA_LIDA; if (!c) return; COPIA_LIDA = null; const bt = $('[data-act=copiaDevolve]'); if (bt) bt.classList.add('des');
-  let vis = 0, ab = '', fl = 0, falhou = 0; const ja = (col, id) => DB.col(col).get(id).then(x => !!x, () => false);
+/* v0.6.23 · ITEM 452: o banco inteiro da cópia contra o do app: o que falta no app, o que está diferente e o que está igual.
+   Revisor A3: a praga que mudou no app depois da cópia (o histórico do app tem registro que a cópia não tem) fica como está no app,
+   para os limites e o histórico continuarem combinando. Revisor A14: o mapa por número não confunde "constructor" com um registro. */
+async function comparaTudo(tudo) {
+  const r = { falta: 0, dif: 0, igual: 0, maisNova: 0, porCol: {}, nomes: [], trocar: {} };
+  const histCopia = new Set((tudo.historico || []).map(x => x.id)), pragaMudou = new Set();
+  if (tudo.pragas) (await DB.col('historico').all()).forEach(h => { if (!histCopia.has(h.id) && h.praga) pragaMudou.add(h.praga); });
+  for (const n of Object.keys(tudo)) {
+    const app = await DB.col(n).all(), m = new Map(app.map(x => [x.id, x])), q = r.porCol[n] = { falta: 0, dif: 0 };
+    for (const x of tudo[n]) { const y = m.get(x.id);
+      if (!y) { r.falta++; q.falta++; }
+      else if (n === 'historico' || Copia.igual(x, y)) r.igual++;
+      else if (n === 'pragas' && pragaMudou.has(x.id)) r.maisNova++;
+      else { r.dif++; q.dif++; (r.trocar[n] = r.trocar[n] || {})[x.id] = 1; if (r.nomes.length < 6) r.nomes.push((COL_NOME1[n] || n) + ' ' + rotulo(y)); }
+    }
+  }
+  return r;
+}
+const COL_NOME = { talhoes: 'talhões', pivos: 'pivôs', pragas: 'pragas', visitas: 'visitas', notas: 'anotações', fixos: 'pontos fixos', estruturas: 'estruturas', config: 'configuração', historico: 'histórico das pragas' };
+const COL_NOME1 = { talhoes: 'talhão', pivos: 'pivô', pragas: 'praga', visitas: 'visita', notas: 'anotação', fixos: 'ponto fixo', estruturas: 'estrutura', config: 'configuração', historico: 'histórico' };
+const rotulo = y => String(y.codigo || y.nome || y.assunto || (y.areaId ? (y.areaId + (y.data ? ' de ' + fmtD(y.data) : '')) : '') || y.id);
+function previaTudo(dia, s, d, a) {
+  const pend = s.visitas + (s.aberta ? 1 : 0) + s.fila, kv = (k, rot, v) => '<span>' + rot + '</span><b data-k="' + k + '">' + v + '</b>';
+  const linhas = '<div class="kv">' + kv('total', 'Registros na cópia', s.cadastros + s.salvas) + kv('falta', 'Faltam no app', d.falta) + kv('dif', 'Diferentes do app', d.dif) + kv('igual', 'Iguais', d.igual) +
+    (d.maisNova ? kv('nova', 'Pragas mais novas no app', d.maisNova) : '') + (pend ? kv('pend', 'Esperando o sinal', pend) : '') + (s.aberta ? '<span>Visita em aberto</span><b>' + esc(a ? a.nome : 'área que não existe mais') + ' · ' + s.abertaPontos + (s.abertaPontos === 1 ? ' ponto' : ' pontos') + '</b>' : '') + '</div>';
+  const nomes = d.dif ? 'Diferentes: ' + esc(Copia.junta(d.nomes.concat(d.dif > d.nomes.length ? ['mais ' + (d.dif - d.nomes.length)] : []))) + '. ' : '';
+  const volta = d.falta ? 'O que falta volta, inclusive o que foi apagado depois da cópia. ' : '';
+  const txt = d.dif ? nomes + volta + '"Só o que falta" deixa os diferentes como estão no app. "Tudo como na cópia" deixa os diferentes iguais à cópia (use depois de limpar o navegador ou trocar de celular); antes de trocar, o app baixa uma cópia de como está agora, para poder voltar. Nada fica repetido.'
+    : volta + 'Nada do que está no app muda e nada fica repetido.';
+  const extra = (d.maisNova ? ' As pragas que mudaram no app depois da cópia ficam como estão no app.' : '') + (d.fora ? ' ' + d.fora + (d.fora === 1 ? ' registro de um tipo que o app não conhece fica de fora.' : ' registros de um tipo que o app não conhece ficam de fora.') : '');
+  const bts = d.dif ? '<div class="lin"><button class="btn" data-act="copiaDevolve" data-v="tudo">Tudo como na cópia</button><button class="btn pr" data-act="copiaDevolve" data-v="falta">Só o que falta</button></div>'
+    : (d.falta || pend ? '<div class="lin"><button class="btn" data-act="fecha">Cancelar</button><button class="btn pr" data-act="copiaDevolve" data-v="falta">Devolver ao app</button></div>' : '<div class="lin"><button class="btn" data-act="fecha">Fechar</button></div>');
+  return '<div class="top"><button class="ib" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button><h1>Abrir a cópia<small>Feita em ' + esc(dia) + '</small></h1></div><div class="form">' + linhas +
+    '<p style="margin:0;color:var(--atx3);font-size:13px">' + (d.falta || d.dif || pend ? txt : 'O app já tem tudo o que está nesta cópia.') + esc(extra) + '</p>' + bts + '</div>';
+}
+/* revisor A1: na devolução, esperar só o registro ficar no aparelho (sem sinal, a confirmação vem depois e não pode travar a tela) */
+const noAparelho = q => (q && q.gravado) || q;
+async function devolverCopia(como) {
+  const c = COPIA_LIDA; if (!c) return; COPIA_LIDA = null; document.querySelectorAll('[data-act=copiaDevolve]').forEach(b => b.classList.add('des'));
+  let vis = 0, ab = '', fl = 0, falhou = 0, cad = 0, troc = 0, antes = null; const ja = (col, id) => DB.col(col).get(id).then(x => !!x, () => false);
+  /* 0. v0.6.23 · banco inteiro: o que falta volta; com "Tudo como na cópia", os diferentes ficam iguais à cópia (histórico só ganha registros: nunca muda).
+     Revisor A2: antes de trocar, o app baixa a cópia de como está agora (dá para voltar abrindo esse arquivo) */
+  if (c.tudo) {
+    const d = c._dif || { trocar: {} };
+    if (como === 'tudo' && d.dif) { try { antes = await fazerCopia(); } catch (e) { toast('Não deu para guardar antes como o app está agora. Nada foi trocado: ' + ((e && e.message) || e)); refCaixa(); return; } }
+    for (const n of Object.keys(c.tudo)) { let app = []; try { app = await DB.col(n).all(); } catch (e) { falhou += c.tudo[n].length; continue; }
+      const m = new Map(app.map(x => [x.id, x]));
+      for (const x of c.tudo[n]) { const y = m.get(x.id), { id, srv, ...doc } = x; try {
+        if (!y) { await noAparelho(DB.col(n).set(id, doc, 'Cópia: ' + (COL_NOME[n] || n))); cad++; }
+        else if (como === 'tudo' && d.trocar[n] && d.trocar[n][id] && !Copia.igual(x, y)) { await noAparelho(DB.col(n).set(id, doc, 'Cópia: ' + (COL_NOME[n] || n))); troc++; }
+      } catch (e) { falhou++; } }
+    }
+  }
   const naCaixa = {}; try { (await SAIDA.lista()).forEach(x => { naCaixa[x.id] = 1; }); } catch (e) {}
   /* 1. visitas: só as que não estão no app nem na caixa; voltam para a caixa com o mesmo número (revisor A: uma cópia velha não regrava o que já está salvo) */
   for (const x of c.visitas) { try { if (naCaixa[x.id] || await ja(x.col, x.id)) continue; await SAIDA.guardar(x.id, x.col, x.doc, x.rot); vis++; } catch (e) { falhou++; } }
@@ -5630,11 +5840,12 @@ async function devolverCopia() {
     }
   }
   /* 3. anotações e cadastros: o que não está no app volta inteiro; alteração de cadastro (update) volta por cima, se o cadastro existe */
-  for (const x of c.fila) { try { const tem = await ja(x.col, x.id); if (x.op === 'update') { if (tem) { await DB.col(x.col).update(x.id, x.doc, x.t); fl++; } continue; } if (tem) continue; await DB.col(x.col).set(x.id, x.doc, x.t); fl++; } catch (e) { falhou++; } }
-  const p = []; if (vis) p.push(vis + (vis === 1 ? ' visita' : ' visitas')); if (ab === 'voltou' || ab === 'semfotos') p.push('a visita em aberto'); if (fl) p.push(fl + (fl === 1 ? ' anotação ou cadastro' : ' anotações ou cadastros'));
+  /* revisor A4: com o banco inteiro na cópia, a fila já está dentro dele (e "Só o que falta" não pode passar por cima do app) */
+  if (!c.tudo) for (const x of c.fila) { try { const tem = await ja(x.col, x.id); if (x.op === 'update') { if (tem) { await DB.col(x.col).update(x.id, x.doc, x.t); fl++; } continue; } if (tem) continue; await noAparelho(DB.col(x.col).set(x.id, x.doc, x.t)); fl++; } catch (e) { falhou++; } }
+  const p = []; if (cad) p.push(cad + (cad === 1 ? ' cadastro ou visita que faltava' : ' cadastros e visitas que faltavam')); if (troc) p.push(troc + (troc === 1 ? ' cadastro igual ao da cópia' : ' cadastros iguais aos da cópia')); if (vis) p.push(vis + (vis === 1 ? ' visita' : ' visitas')); if (ab === 'voltou' || ab === 'semfotos') p.push('a visita em aberto'); if (fl) p.push(fl + (fl === 1 ? ' anotação ou cadastro' : ' anotações ou cadastros'));
   const extra = (ab === 'outra' ? '. A visita em aberto da cópia não voltou: já há outra aberta. Salve ou descarte a atual e abra a cópia de novo' : ab === 'semarea' ? '. A visita em aberto da cópia não voltou: a área dela não existe neste app' : ab === 'semfotos' ? '. Algumas fotos não couberam' : ab === 'cheia' ? '. A visita em aberto não coube na memória' : '') + (falhou ? '. ' + falhou + (falhou === 1 ? ' item não voltou (tente abrir a cópia de novo)' : ' itens não voltaram (tente abrir a cópia de novo)') : '');
   layers.length = 0; $('#gsh2').classList.remove('open'); setTimeout(syncHist, 0);
-  toast((p.length ? 'Voltaram ao app: ' + Copia.junta(p) : 'Nada mudou: o app já tinha tudo o que estava na cópia') + extra);
+  toast((p.length ? 'Voltaram ao app: ' + Copia.junta(p) : 'Nada mudou: o app já tinha tudo o que estava na cópia') + extra + (antes ? '. Antes de trocar, a cópia de como estava foi para a pasta Downloads (' + antes.nome + ')' : ''));
   refCaixa(); avisoAberta(); if (SAIDA) SAIDA.reenviar().then(refCaixa);
 }
 
@@ -5669,7 +5880,7 @@ const refBatNivel = () => { const t = $('#bat-t'); if (t && BATV.nivel != null) 
 async function batObriga(faixa) {
   BATV.tela = 'obriga'; BATV.faixa = faixa; const r = await contaPendente();
   if (BATV.tela !== 'obriga') return;
-  batMostra(batTopo(BATV.nivel, 'C') + '<p>Faça a cópia do que ainda não foi para a nuvem: ' + esc(Copia.frase(r, nomeAberta(r))) + '. Ela vai para a pasta Downloads do celular.</p>' +
+  batMostra(batTopo(BATV.nivel, 'C') + '<p>' + (Mon.modoLocal ? 'Faça a cópia de segurança. Ainda não saiu do celular: ' : 'Faça a cópia do que ainda não foi para a nuvem: ') + esc(Copia.frase(r, nomeAberta(r), Mon.modoLocal)) + '. Ela vai para a pasta Downloads do celular.</p>' +
     '<div class="lin" id="bat-b"><button class="btn pr" data-act="batCopia">' + ico('baixar') + 'Fazer a cópia</button></div>');
 }
 async function batBloqueia() {
@@ -5685,14 +5896,14 @@ async function batBloqueia() {
   if (BATV.tela !== 'bloqueia') return; const n = await pendente(); if (BATV.tela !== 'bloqueia') return;
   const g = BATV.guardou, txt = g === 'falhou' ? 'Não deu para guardar a visita em aberto: a memória do celular está cheia. Faça a cópia.' : g ? (g.ponto ? 'O ponto que estava aberto foi salvo como estava e a' : 'A') + ' visita do ' + esc(g.nome) + ' foi guardada para continuar depois.' : '';
   batMostra(batTopo(BATV.nivel, 'D') + '<p>Para não arriscar os dados, o app fica parado até o celular ir para o carregador.' + (txt ? ' ' + txt : '') + '</p>' +
-    (n ? '<div class="lin" id="bat-b"><button class="btn pr" data-act="batCopia">' + ico('baixar') + 'Fazer a cópia</button></div>' : '<p style="color:var(--atx3);font-size:13px">Tudo já foi para a nuvem.</p>'));
+    (n ? '<div class="lin" id="bat-b"><button class="btn pr" data-act="batCopia">' + ico('baixar') + 'Fazer a cópia</button></div>' : '<p style="color:var(--atx3);font-size:13px">' + nadaEsperando() + '</p>'));
 }
 let BAT_FAZ = false; /* revisor L: separado do "Fazer a cópia" da Sincronização */
 async function batCopia() {
   if (BAT_FAZ) return; BAT_FAZ = true; const bt = $('#bat [data-act=batCopia]'); if (bt) { bt.classList.add('des'); bt.lastChild.textContent = 'Fazendo a cópia'; }
   try {
     const n = await pendente(); const tela = BATV.tela;
-    if (!n) { if (tela === 'obriga') { batMarca(BATV.faixa); batPronta('Tudo já foi para a nuvem: não há nada para copiar.'); } else { const b = $('#bat-b'); if (b) b.outerHTML = '<p style="color:var(--atx3);font-size:13px">Tudo já foi para a nuvem.</p>'; } return; }
+    if (!n) { if (tela === 'obriga') { batMarca(BATV.faixa); batPronta(Mon.modoLocal ? 'Não há visita nem anotação esperando o sinal: não há nada novo para copiar.' : 'Tudo já foi para a nuvem: não há nada para copiar.'); } else { const b = $('#bat-b'); if (b) b.outerHTML = '<p style="color:var(--atx3);font-size:13px">' + nadaEsperando() + '</p>'; } return; }
     const f = await fazerCopia(); if (tela === 'obriga') batMarca(BATV.faixa); else if (batFeita() == null || batFeita() > 10) batMarca(10);
     batPronta('Cópia feita: ' + esc(f.nome) + ', na pasta Downloads.' + esc(avisoFalta(f.r)), tela === 'bloqueia');
   } catch (e) {
@@ -5711,6 +5922,10 @@ async function batLigar() { BATV.api = await Bat.ligar(batMudou); refCopiaSecao(
 /* Monitoramento · app.js — eventos, início e ponto de integração. Prefixo: Mon.
    Standalone: abre sozinho no modo local (demonstração). No EFCwork: Monitoramento.iniciar({ fdb, usuario, serverTimestamp, raiz }). */
 const Mon = { modoLocal: true };
+/* v0.6.23 · ITEM 453: o nome do banco da demonstração NUNCA muda. Mudar o nome deixaria no aparelho, sem ninguém ler,
+   as visitas, os cadastros e a caixa de saída guardados no nome antigo, e as cópias de segurança feitas antes seriam recusadas.
+   Se um dia a demonstração precisar de dados novos, eles entram neste mesmo banco (como as estruturas da v0.6.7). */
+const BANCO_DEMO = 'monitoramento-demo-v6';
 let SAIDA = null; /* caixa de saída das visitas (saida.js) */
 function fecharDDs(salvo) { $$('.dd.open').forEach(d => { if (d !== salvo && !(salvo && d.contains(salvo))) { d.classList.remove('open'); const i = layers.findIndex(f => f.dd === d); if (i >= 0) layers.splice(i, 1); } }); }
 function setDD(id, v) {
@@ -5725,7 +5940,8 @@ function setDD(id, v) {
   else if (id === 'estcat') { fazLeDados(); const eraPadrao = !TF.nome || TF.nome === estTipo(TF.cat)[1]; TF.cat = v; if (!TF.cant.length && !TF.eid) estTrocaForma(estTipo(v)[2]); if (eraPadrao) TF.nome = ''; tPasso(); } /* v0.6.7 revisor 3: com lugar marcado, o tipo não troca a forma sozinho */
   else if (id === 'estforma') { fazLeDados(); estTrocaForma(v); tPasso(); }
   else if (id === 'tpiv') { const pv = pivo(v); if (pv) { TF.pivoId = v; const [r0, r1] = setorLivre(pv); TF.r0 = r0; TF.r1 = r1; TF.mexeu = true; S.mapa.map.fitBounds(L.latLngBounds(Geo.fatia(pv.centro, pv.raioM, 0, 360)), { animate: false, padding: [40, 40] }); desenhoRender(); } }
-  else if (id === 'tcult' || id === 'pcult') { const F = id === 'tcult' ? TF : PF, w = $('#' + (id === 'tcult' ? 't-co' : 'pf-co') + '-w'); F.cultOutra = v === OUTRA_CULT; F.cult = F.cultOutra ? '' : v; escondeSuave(w, !F.cultOutra); if (F.cultOutra) setTimeout(() => { const i = w && w.querySelector('input'); if (i) i.focus(); }, 0); } /* v0.6.13 · ITEM 375 */
+  else if (id === 'tcult' || id === 'pcult') { const F = id === 'tcult' ? TF : PF, w = $('#' + (id === 'tcult' ? 't-co' : 'pf-co') + '-w'); F.cultOutra = v === OUTRA_CULT; F.cult = F.cultOutra ? '' : v; escondeSuave(w, !F.cultOutra); if (F.cultOutra) setTimeout(() => { const i = w && w.querySelector('input'); if (i) i.focus(); }, 0); if (id === 'pcult') pfCultPivoMudou(); } /* v0.6.13 · ITEM 375; v0.6.24: a cultura do pivô vai para as áreas que ninguém mudou */
+  else if (/^pac\d$/.test(id)) pfCultArea(+id.slice(3), v); /* v0.6.24 · ITEM 479: a cultura de cada área do pivô */
   else if (id === 'prgCult') { PRG.cult = v; prgRefaz(true); } else if (id === 'prgSit') { PRG.sit = v; prgRefaz(true); } else if (id === 'nloc') NF.loc = v; else if (id === 'pgc') { pgLe(); PG.cat = v; pgInds(); }
   else if (/^pgt\d+$/.test(id)) { pgLe(); PG.inds[+id.slice(3)].tipo = v; pgInds(); }
 }
@@ -5807,7 +6023,7 @@ document.addEventListener('click', e => {
   /* v0.6.4 · cópia de segurança e bateria */
   if (a === 'copiaFaz') { copiaPelaSync(); return; }
   if (a === 'copiaAbre') { abrirCopia(); return; }
-  if (a === 'copiaDevolve') { devolverCopia(); return; }
+  if (a === 'copiaDevolve') { devolverCopia(v); return; } /* v0.6.23: v = 'falta' ou 'tudo' quando a cópia tem o banco inteiro */
   if (a === 'copiaEnvia') { enviarCopia(); return; }
   if (a === 'batCopia') { batCopia(); return; }
   if (a === 'batOk') { batFecha(); return; }
@@ -5841,7 +6057,7 @@ document.addEventListener('click', e => {
   if (a === 'pivEdita') { go('piv', { id: v }); return; } if (a === 'cantoApaga') { if (!t.classList.contains('des')) cantoApaga(); return; } /* v0.6.16 */
   if (a === 'impSel') { voltar(); usaImportado(+v); return; }
   if (a === 'usaGps') { if (!navigator.geolocation) { toast('Este aparelho não tem GPS'); return; } navigator.geolocation.getCurrentPosition(p => { S.mapa.map.setView([p.coords.latitude, p.coords.longitude], 16); }, () => toast('Sem GPS agora'), { enableHighAccuracy: true, timeout: 15000 }); return; }
-  if (a === 'salvaPiv') { if (t.classList.contains('des')) return; salvarPivo(); return; }
+  if (a === 'salvaPiv') { if (t.classList.contains('des')) { const av = (($('#pf-av') || {}).textContent || '').trim(); toast(av || (!PF.nome ? 'Escreva o nome do pivô' : PF.id && !PF.mexeu ? 'Nada mudou: mexa no pivô para salvar' : 'Confira os campos do pivô')); return; } salvarPivo(); return; } /* v0.6.24 · revisor B5: o botão desligado diz por quê */
   if (a === 'pfDiv') { pivDivAlterna(); return; } if (a === 'pfAjusta') { pivAjusta(); return; } /* v0.6.18 */
   if (a === 'tprox') {
     if (TF.passo === 0 && ehEst()) { fazLeDados(); const er = fazVal(); if (er) { $('#t-av').innerHTML = '<div class="aviso D">' + esc(er) + '</div>'; return; } }
@@ -5894,14 +6110,14 @@ function refTela(n) {
 }
 async function iniciar(op) {
   op = op || {}; Mon.modoLocal = !op.fdb; Mon.op = op;
-  DB = Dados.criar(op.fdb ? { fdb: op.fdb, serverTimestamp: op.serverTimestamp } : { guarda: Dados.guardaIDB(op.banco || 'monitoramento-demo-v6') /* v0.5.0: demonstração nova, com as pragas no estilo Cropwise */ });
+  DB = Dados.criar(op.fdb ? { fdb: op.fdb, serverTimestamp: op.serverTimestamp } : { guarda: Dados.guardaIDB(op.banco || BANCO_DEMO) /* v0.5.0: demonstração nova, com as pragas no estilo Cropwise; v0.6.23: nome fixo */ });
   if (op.usuario) D.cfg.usuario = op.usuario;
   if (Mon.modoLocal) await Seed.aplicar(DB, hojeStr());
   await Promise.all(Dados.COLECOES.map(n => new Promise(res => { let primeiro = true; DB.col(n).watch(l => { if (n === 'config') { const g = l.find(x => x.id === 'geral'); D.cfg = Object.assign({}, g || {}, op.usuario ? { usuario: op.usuario } : {}); } else if (n === 'talhoes' || n === 'pivos') { D[n] = l; D.areas = areasDeTalhoes(D.talhoes); D.encerradas = areasEncerradas(D.talhoes); } /* v0.6.12: o centro do pivô muda a área dos setores */ else D[n] = l; if (n === 'pragas' || n === 'historico') Hist.liga(D.pragas, D.historico); /* v0.6.14 · ITEM 382: cada indicador sabe o que valia em cada data */ if (primeiro) { primeiro = false; res(); } else refTela(n); }); })));
   DB.fila.watch(refFila);
   $('#nav').innerHTML = navHTML(); $('#rail').innerHTML = railHTML(); root('mapa'); setTimeout(() => ofereceRetomar(true), 400);
   /* caixa de saída: o que ficou sem confirmação (sem sinal, app fechado, nuvem recusou) é enviado de novo, com o mesmo número */
-  const gs = Saida.guardaIDB(op.fdb ? 'monitoramento-caixa-nuvem' : (op.banco || 'monitoramento-demo-v6') + '-caixa');
+  const gs = Saida.guardaIDB(op.fdb ? 'monitoramento-caixa-nuvem' : (op.banco || BANCO_DEMO) + '-caixa');
   SAIDA = Saida.criar({ db: DB, guarda: gs || Saida.memoria() }); SAIDA.reenviar();
   /* v0.4.1 · pede ao navegador para não apagar sozinho o que está guardado (visitas em aberto e caixa) quando o celular fica sem espaço */
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(j => { if (!j) navigator.storage.persist().catch(() => {}); }).catch(() => {}); } catch (e) {}
