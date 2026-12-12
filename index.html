@@ -667,9 +667,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
 	}
 
 /* ===== estilo.css ===== */
-:root{--ab0:#f7f5ef;--ab1:#fffefb;--ab2:#f2eee4;--abd:#e6dfcf;--atx:#1e1b14;--atx2:#5b5443;--atx3:#746c55;--aa:#9a7128;--aaTx:#7d5a1c;--aaS:rgba(154,113,40,.12);--aok:#2f7d4f;--awa:#86590a;--acr:#b33a32;--ouro:linear-gradient(135deg,#f7df9e 0%,#d9b46a 42%,#b4862f 100%);
+:root{--ab0:#f7f5ef;--ab1:#fffefb;--ab2:#f2eee4;--abd:#e6dfcf;--atx:#1e1b14;--atx2:#5b5443;--atx3:#746c55;--atxSol:#433d30;--aa:#9a7128;--aaTx:#7d5a1c;--aaS:rgba(154,113,40,.12);--aok:#2f7d4f;--awa:#86590a;--acr:#b33a32;--ouro:linear-gradient(135deg,#f7df9e 0%,#d9b46a 42%,#b4862f 100%);
 --mE:#2e8b57;--mC:#d9a227;--mD:#cf4a3c;--mX:#9aa0a6;--mS:#cfd3d8;--fd:'Fraunces',Georgia,serif;--f:'Source Sans 3',system-ui,-apple-system,'Segoe UI',sans-serif;--r:10px;--rs:7px;--eo:cubic-bezier(.22,1,.36,1);--sh:0 10px 30px rgba(20,15,5,.16)}
-:root[data-t=escuro]{--ab0:#0b0d16;--ab1:#121524;--ab2:#181c2e;--abd:#2a2b3b;--atx:#f3eee3;--atx2:#bcb3a1;--atx3:#948c7c;--aa:#d9b46a;--aaTx:#f0d48f;--aaS:rgba(217,180,106,.15);--aok:#7fbf98;--awa:#e2b55f;--acr:#e38b7d;--sh:0 10px 30px rgba(0,0,0,.5);color-scheme:dark}
+:root[data-t=escuro]{--ab0:#0b0d16;--ab1:#121524;--ab2:#181c2e;--abd:#2a2b3b;--atx:#f3eee3;--atx2:#bcb3a1;--atx3:#948c7c;--atxSol:#d6cfc1;--aa:#d9b46a;--aaTx:#f0d48f;--aaS:rgba(217,180,106,.15);--aok:#7fbf98;--awa:#e2b55f;--acr:#e38b7d;--sh:0 10px 30px rgba(0,0,0,.5);color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{height:100%;margin:0;overflow:hidden}body{margin:0;position:fixed;inset:0;width:100%;overflow:clip}
 body{background:var(--ab0);color:var(--atx);font:16px/1.4 var(--f)}
@@ -839,12 +839,16 @@ textarea.inp{height:90px;padding:10px 12px;resize:none}
 .leaflet-control-attribution a{color:#222}
 :root[data-t=escuro] .leaflet-control-attribution{background:rgba(18,21,36,.75)!important;color:#bbb}
 .mon-area{cursor:pointer;transition:fill-opacity .25s}
-.mon-rot{background:none;border:0;text-align:center;pointer-events:none;color:#fff;font:700 11.5px/1.15 var(--f);text-shadow:0 0 3px #000,0 0 3px #000,0 0 2px #000,0 1px 3px #000;transition:opacity .25s}
+.mon-rot{background:none;border:0;text-align:center;pointer-events:none;color:#fff;font:700 12.5px/1.15 var(--f);text-shadow:0 0 3px #000,0 0 3px #000,0 0 2px #000,0 1px 3px #000;transition:opacity .25s}
 .sev-p{font-weight:700;color:var(--atx)} /* v0.6.27 · ITEM 465 */
 .est-sub{display:block;font-weight:400;color:var(--atx2);font-size:12.5px;margin-top:2px}.est-l{display:flex;align-items:center;gap:12px}.est-l b{flex:1;display:flex;align-items:center;gap:8px;font-size:15px}.est-l b .ic{width:20px;height:20px} /* v0.6.27 · ITEM 518 */
+.dia-c{display:flex;flex-wrap:wrap;gap:8px}.dia-c .btn{min-height:44px} /* auditoria visual: botão de toque com 44 px */.dia-c .btn.on{background:var(--aaS);border-color:var(--aa);color:var(--atx)}.dia-c .btn .ic{width:16px;height:16px} /* v0.6.28 · ITEM 466 */
+.mais-p{border-top:1px solid var(--abd);margin-top:6px;padding-top:8px}.mais-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.mais-h .g{flex:1 1 100%;min-width:0}.mais-h .btn{flex:1} /* revisor H8: o texto numa linha e os dois botões lado a lado embaixo */.mais-h .g b{font-size:15px}
+/* v0.6.28 · ITEM 476 (M-013): no Ponto, o texto de apoio com 14 px e contraste acima de 7 (sol forte) */
+#pf small,#pf .est-sub{font-size:14px}#pf small:not([class]),#pf .est-sub,#pf .pr-na{color:var(--atxSol)} /* revisor H7: o small com cor própria (aviso) mantém a cor */
 .fld.est-falta>span{color:var(--acr);font-weight:700}.fld.est-falta .est button{border-color:var(--acr)} /* v0.6.27 · ITEM 470 */
 .aqui{display:flex;align-items:center;gap:12px;margin:10px 12px 4px;padding:10px 12px;border:1px solid var(--aa);border-radius:var(--r);background:var(--aaS)}.aqui .g{flex:1;min-width:0}.aqui .g b{display:block;font-size:15px}.aqui .g small{color:var(--atx2);font-size:12.5px} /* v0.6.27 · ITEM 469 */
-.mon-rot b{display:block;font-size:12.5px;white-space:nowrap}.mon-rot em{display:inline-block;margin-top:2px;padding:0 6px;border-radius:4px;background:#fff;color:#a32a1f;font:700 12px/1.45 var(--f);font-style:normal;text-shadow:none;box-shadow:0 0 0 1px #a32a1f}.mon-rot span{display:block;font-weight:600;font-size:11.5px}.mon-rot.esm{opacity:.55}
+.mon-rot b{display:block;font-size:12.5px;white-space:nowrap}.mon-rot em{display:inline-block;margin-top:2px;padding:0 6px;border-radius:4px;background:#fff;color:#a32a1f;font:700 12px/1.45 var(--f);font-style:normal;text-shadow:none;box-shadow:0 0 0 1px #a32a1f}.mon-rot span{display:block;font-weight:600;font-size:12.5px} /* v0.6.28 · ITEM 476: 12,5 px para sol forte */.mon-rot.esm{opacity:.55}
 .mon-pino{background:none;border:0}.mon-pino svg.pn-s{display:block;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.35));transition:transform .15s var(--eo);transform-origin:50% 100%}
 .mon-pino.sel svg.pn-s{transform:scale(1.22)}
 .pn-f{position:absolute;left:20px;top:-3px;width:17px;height:17px;border-radius:50%;background:#fff;border:1px solid rgba(0,0,0,.3);display:grid;place-items:center}
@@ -875,7 +879,7 @@ textarea.inp{height:90px;padding:10px 12px;resize:none}
    duas linhas (.mon-2l, decidido uma vez ao abrir a visita): a altura não muda quando o texto do estado muda (revisor E) */
 .mon-l1{display:flex;align-items:center;gap:2px 8px}.mon-l1>b{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mon-l1.mon-2l{flex-wrap:wrap}.mon-l1.mon-2l>b{flex:1 0 calc(100% - 17px)}.mon-l1.mon-2l .cnt{flex-basis:100%;justify-content:flex-end}.mon-l1>b.fora{color:var(--awa)}
-.mon-l1 .cnt{gap:8px;flex:none}.mon-l1 .cnt i{font-style:normal}.mon-l2{font-size:12.5px;color:var(--atx3);padding-left:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mon-l1 .cnt{gap:8px;flex:none}.mon-l1 .cnt i{font-style:normal}.mon-l2{font-size:14px;color:var(--atxSol);padding-left:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mon-ctl{right:8px;top:8px;display:flex;flex-direction:column;gap:8px}.mon-ctl .ib{background:var(--ab1);border:1px solid var(--abd);box-shadow:0 2px 8px rgba(20,15,5,.1)}
 .mon-trava{position:absolute;inset:0;z-index:700;background:color-mix(in srgb,var(--ab0) 86%,transparent);display:grid;place-items:center;padding:24px;animation:mon-ap .15s ease-out both}
 .mon-trava[hidden]{display:none}
@@ -1128,7 +1132,7 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 
 /* ===== versao.js ===== */
 /* Monitoramento · versão do módulo (o montar.py lê esta linha e carimba o cache do sw.js). */
-const VERSAO = '0.6.27';
+const VERSAO = '0.6.28';
 
 /* ===== icones.js ===== */
 /* Monitoramento · icones.js — ícones do módulo (traço de 24 px, cor herdada) e atalhos. Os 4 estádios têm ícone próprio. Prefixo: ico/P. */
@@ -3419,7 +3423,7 @@ function camPanel() {
 /* v0.6.8 · caminhamentos por pessoa: com duas ou mais pessoas no dia, cada uma liga e desliga a sua trilha e as suas amostras */
 function camPessoas() {
   const d = diaSel(); if (!d || d.pes.length < 2) return '';
-  return '<div class="tag" style="margin:10px 0 2px">Caminhamentos</div>' + d.pes.map(q => '<div style="display:flex;align-items:center;gap:10px;min-height:44px"><i class="pes-c" style="background:' + q.cor + '"></i><span style="flex:1;font-size:15px;min-width:0">' + esc(q.nome) + '<small style="display:block;color:var(--atx3);font-size:12.5px">' + q.n + (q.n === 1 ? ' amostra' : ' amostras') + '</small></span><button class="sw2 ' + (S.oculto && S.oculto[q.nome] ? '' : 'on') + '" data-act="swp" data-v="' + esc(q.nome) + '" aria-label="Mostrar ' + esc(q.nome) + '"></button></div>').join('');
+  return '<div class="tag" style="margin:10px 0 2px">Caminhamentos</div>' + d.pes.map(q => '<div style="display:flex;align-items:center;gap:10px;min-height:44px"><i class="pes-c" style="background:' + q.cor + '"></i><span style="flex:1;font-size:15px;min-width:0">' + esc(q.nome) + '<small style="display:block;color:var(--atx3);font-size:12.5px">' + q.n + (q.n === 1 ? ' ponto' : ' pontos') + '</small></span><button class="sw2 ' + (S.oculto && S.oculto[q.nome] ? '' : 'on') + '" data-act="swp" data-v="' + esc(q.nome) + '" aria-label="Mostrar ' + esc(q.nome) + '"></button></div>').join('');
 }
 const legPes = d => (d && d.pes.length > 1 ? '<div class="tag" style="margin:8px 0 4px">Caminhamentos</div><div style="display:flex;flex-direction:column;gap:3px">' + d.pes.map(q => '<span' + (S.oculto && S.oculto[q.nome] ? ' style="opacity:.45"' : '') + '><i class="pes-c" style="background:' + q.cor + '"></i> ' + esc(q.nome) + ' · ' + q.n + '</span>').join('') + '</div>' : '');
 /* v0.5.0 · a legenda mostra os limites no formato do indicador (0,5 folha por planta, 20 %) e vale para cada planta */
@@ -3500,9 +3504,9 @@ function dadosMon(a, dia) {
 function cartaoMon(a, dia) {
   const d = dadosMon(a, dia), pl = (n, s, p) => n + ' ' + (n === 1 ? s : p);
   return '<div class="cart-mon"><div class="tag">Monitoramento</div><div class="kv"><span>' + (d.pes.length > 1 ? 'Responsáveis' : 'Responsável') + '</span><b>' + esc(Sev.listaNomes(d.pes)) + '</b>' +
-    '<span>Horário</span><b>' + (d.ini ? d.ini + (d.fim && d.fim !== d.ini ? ' às ' + d.fim : '') : '—') + '</b><span>Amostras</span><b>' + pl(d.n, 'planta', 'plantas') + '</b>' +
-    '<span>Distância andada</span><b>' + fmtDist(d.dist) + '</b><span>' + (d.pes.length > 1 ? 'Tempo na área (soma das pessoas)' : 'Tempo na área') + '</span><b>' + fmtMin(d.tempo) + '</b><span>Tempo médio por amostra</span><b>' + fmtMin(d.porAm) + '</b>' +
-    '<span>Densidade amostral</span><b>' + (d.n ? virg(d.dens, d.dens < 0.1 ? 3 : 2) + ' ha por amostra' : '—') + '</b></div></div>';
+    '<span>Horário</span><b>' + (d.ini ? d.ini + (d.fim && d.fim !== d.ini ? ' às ' + d.fim : '') : '—') + '</b><span>Plantas olhadas</span><b>' + d.n + '</b>' /* v0.6.28 · ITEM 472 (M-009): um nome só, "ponto" na visita e "plantas olhadas" nos números */ + '' +
+    '<span>Distância andada</span><b>' + fmtDist(d.dist) + '</b><span>' + (d.pes.length > 1 ? 'Tempo na área (soma das pessoas)' : 'Tempo na área') + '</span><b>' + fmtMin(d.tempo) + '</b><span>Tempo médio por ponto</span><b>' + fmtMin(d.porAm) + '</b>' +
+    '<span>Pontos</span><b>' + (d.n ? 'um ponto a cada ' + virg(d.dens, d.dens < 0.1 ? 3 : 2) + ' ha' : '—') + '</b></div></div>';
 }
 
 /* ===== telas2.js ===== */
@@ -3704,7 +3708,7 @@ function marcar() {
   if (!M.pos) { toast(M.semGps ? 'Toque no mapa para marcar onde você está' : 'Aguardando o GPS'); return; }
   /* v0.6.0 · ITEM 251: só marca ponto quem está dentro da área (o motor confirmou a entrada, ou a posição está dentro do desenho) */
   if (lugarMon() === 'fora') { /* v0.6.26 · ITEM 471: a mesma regra da faixa */ toast('Você está fora do ' + M.a.nome + '. Entre na área para marcar o ponto'); return; }
-  M.estAbre = false; /* revisor G3: o Trocar aberto num ponto fechado não passa para o próximo */
+  M.estAbre = false; M.maisAb = false; /* revisor G3: o Trocar aberto num ponto fechado não passa para o próximo; v0.6.28: "Mais pragas" começa fechado */
   const i = M.pontos.length + 1; M.cur = { i, lat: +M.pos[0].toFixed(6), lng: +M.pos[1].toFixed(6), hora: new Date().toTimeString().slice(0, 5), fotos: [], v: {} }; pragasDe(M.a).forEach(g => (g.indicadores || []).forEach(i => { M.cur.v[i.id] = 0; })); /* v0.6.13 · ITEM 373: só as pragas da cultura da área */
   M.tAbriu = Date.now(); sheet('sh', '<div class="top"><button class="ib" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button><h1>Ponto ' + i + '<small>' + esc(M.a.nome) + ' · agora</small></h1></div><div class="form larg" id="pf"></div><div class="rodape"><button class="btn" data-act="camera">' + ico('cam') + 'Câmera</button><button class="btn pr" data-act="salvarPt">' + ico('check') + 'Salvar ponto</button></div>'); pfBody();
 }
@@ -3731,11 +3735,28 @@ function estHTML() {
   if (k == null || M.estAbre) return '<div class="fld' + (k == null ? ' est-falta' : '') + '" id="pf-est"><span>Estádio da área<small class="est-sub">' + (k == null ? 'Toque em um. ' : '') + 'Vale para todos os pontos desta visita.</small></span><div class="est">' + ESTADIOS.map((e, i) => '<button class="' + (k === i ? 'on' : '') + '" data-act="est" data-v="' + i + '">' + ico(e[0]) + e[1] + '</button>').join('') + '</div></div>';
   return '<div class="fld" id="pf-est"><span>Estádio da área<small class="est-sub">Vale para todos os pontos desta visita.</small></span><div class="est-l"><b>' + ico(ESTADIOS[k][0]) + ESTADIOS[k][1] + '</b><button class="btn sm" data-act="estTroca">Trocar</button></div></div>';
 }
+/* v0.6.28 · ITEM 466 (M-002): com pragas do dia marcadas para a cultura, só elas vêm abertas; as outras ficam em "Mais pragas (N)",
+   com "Não olhei as outras". Fechadas, as outras contam como nada encontrado (como antes), e o texto diz isso. Sem marca: como antes. */
+const pragasPonto = () => { const gs = pragasDe(M.a).filter(g => (g.indicadores || []).length), dia = gs.filter(g => ehDoDia(g, M.a && M.a.cultura)); return dia.length ? { dia, outras: gs.filter(g => dia.indexOf(g) < 0) } : { dia: gs, outras: [] }; };
+function pragasPontoHTML(c) {
+  const { dia, outras } = pragasPonto(); let h = dia.map(g => pragaPontoHTML(g, c)).join('');
+  if (!outras.length) return h;
+  const naoT = outras.every(g => naoOlhada(c, g)), nNao = outras.filter(g => naoOlhada(c, g)).length, algumaNao = nNao > 0;
+  return h + '<div class="mais-p"><div class="mais-h"><div class="g"><b>Mais pragas (' + outras.length + ')</b><small class="est-sub">' + (naoT ? 'Não olhadas: saem da média.' : algumaNao ? nNao + ' de ' + outras.length + ' não olhadas; as outras contam como zero e entram na média.' : 'Se não abrir, contam como zero e entram na média.') /* revisor H3 */ + '</small></div>' +
+    '<button class="btn sm" data-act="naoOlheiOutras">' + (naoT ? 'Olhei as outras' : 'Não olhei as outras') + '</button><button class="btn sm" data-act="maisPragas" aria-expanded="' + !!M.maisAb + '">' + (M.maisAb ? 'Fechar' : 'Abrir') + '</button></div>' +
+    (M.maisAb ? outras.map(g => pragaPontoHTML(g, c)).join('') : '') + '</div>';
+}
+function naoOlheiOutras() {
+  const c = M.cur; if (!c) return; const { outras } = pragasPonto(); if (!outras.length) return; const todas = outras.every(g => naoOlhada(c, g));
+  /* revisor H2: só o que está em zero vira "não olhei"; o número já anotado fica */
+  outras.forEach(g => indsPraga(g).forEach(i => { if (todas) { if (c.v[i.id] === null) c.v[i.id] = 0; } else if (!c.v[i.id]) c.v[i.id] = null; })); pfBody();
+  toast(todas ? 'As outras pragas voltam a contar' : 'As outras ' + outras.length + ' pragas ficaram como não olhadas');
+}
 function pfBody() {
   const c = M.cur, sc = $('#pf').scrollTop;
   $('#pf').innerHTML = avisoPerto() + nadaHTML() + '<div class="faixa" id="fx">' + c.fotos.map(f => '<div class="ft"><img src="' + f + '" alt="" style="width:100%;height:100%;object-fit:cover"></div>').join('') + '<button class="ft add" data-act="camera">' + ico('cam') + '<span>Adicionar<br>foto</span></button></div>' +
     estHTML() +
-    '<div class="fld"><span>Nesta planta</span>' + pontoAvisoCult(M.a) + pragasDe(M.a).filter(g => (g.indicadores || []).length).map(g => pragaPontoHTML(g, c)).join('') + '</div>'; /* v0.6.15 · "Não olhei" por praga */
+    '<div class="fld"><span>Nesta planta</span>' + pontoAvisoCult(M.a) + pragasPontoHTML(c) + '</div>'; /* v0.6.15 · "Não olhei" por praga; v0.6.28 · ITEM 466: as pragas do dia abertas, as outras em "Mais pragas" */
   $('#pf').scrollTop = sc;
 }
 function salvarPonto() {
@@ -4794,6 +4815,11 @@ const cultEscrita = id => { const t = capital((($('#' + id) || {}).value || '').
 function cultOutraHTML(id, mostra) { return '<label class="fld cult-o" id="' + id + '-w"' + (mostra ? '' : ' hidden') + '><span>Qual é a outra cultura?</span><input class="inp" id="' + id + '" autocomplete="off" placeholder="Ex.: Pitaya"></label>'; }
 /* as pragas que valem para a área (a cultura do talhão); praga sem culturas vale para todas */
 const pragasDe = a => D.pragas.filter(p => !a || !a.cultura || Catalogo.daCultura(p, a.cultura));
+/* v0.6.28 · ITEM 466 (M-002): "praga do dia", por cultura (doDia = lista de culturas). No Ponto, abre aberta; as outras ficam em "Mais pragas" */
+const ehDoDia = (p, cult) => !!cult && (p.doDia || []).some(x => Catalogo.canon(x) === Catalogo.canon(cult));
+/* revisor H4: praga de todas as culturas mostra só as culturas das áreas; a cultura já marcada aparece sempre (dá para desmarcar mesmo se saiu da praga) */
+const diaCults = p => { const base = (p.culturas || []).length ? p.culturas : [...new Set(D.areas.map(a => a.cultura).filter(Boolean))];
+  return base.concat((p.doDia || []).filter(x => !base.some(y => Catalogo.canon(y) === Catalogo.canon(x)))); };
 /* revisor I3 (b): o cadastro tem pragas por cultura, mas nenhuma desta cultura: avisa no Ponto (o nome da cultura pode estar escrito de outro jeito) */
 const pontoAvisoCult = a => a && a.cultura && D.pragas.some(p => (p.culturas || []).length) && !D.pragas.some(p => (p.culturas || []).length && Catalogo.daCultura(p, a.cultura))
   ? '<div class="aviso C pt-cult">Nenhuma praga cadastrada para ' + esc(a.cultura) + '. Aparecem só as que valem para todas as culturas. Em Mais › Pragas, use Do catálogo ou marque a cultura na praga.</div>' : '';
@@ -4821,7 +4847,7 @@ function prgLista() {
     .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
   if (!D.pragas.length) return '<div class="vazio-prg">Nenhuma praga cadastrada. Use <b>Do catálogo</b> para trazer as pragas de uma cultura.</div>';
   if (!l.length) return '<div class="vazio-prg">Nenhuma praga encontrada.</div>';
-  return l.map(p => '<button class="row" data-act="prgAb" data-v="' + esc(p.id) + '">' + (p.foto ? '<img class="prg-mi" src="' + esc(p.foto) + '" alt="">' : '') + '<div class="g"><b>' + esc(p.nome) + '</b><small>' + esc((p.categoria || '') + ' · ' + culturasTxt(p)) + '</small></div>' +
+  return l.map(p => '<button class="row" data-act="prgAb" data-v="' + esc(p.id) + '">' + (p.foto ? '<img class="prg-mi" src="' + esc(p.foto) + '" alt="">' : '') + '<div class="g"><b>' + esc(p.nome) + '</b><small>' + esc((p.categoria || '') + ' · ' + culturasTxt(p)) + (PRG.cult !== 'Todas' && ehDoDia(p, PRG.cult) ? ' · praga do dia' : '') + '</small></div>' +
     prgSelos(p) + ico('dir', 'sp') + '</button>').join('');
 }
 function prgRefaz(suave) { const pl = $('#pl'); if (pl) { pl.innerHTML = prgLista(); if (suave) entra(pl); } }
@@ -4898,6 +4924,7 @@ function abrirPraga(id) {
   const fonte = p.fonte && p.fonte.url ? '<div class="prg-fonte">Do catálogo · <a href="' + esc(p.fonte.url) + '" target="_blank" rel="noopener">' + esc(p.fonte.titulo || 'fonte') + '</a></div>' : '';
   sheetTroca('sh', '<div class="top"><button class="ib" data-act="fecha" aria-label="Voltar">' + ico('voltar') + '</button><h1>' + esc(p.nome) + '<small><i>' + esc(p.cientifico || '') + '</i></small></h1></div><div class="form larg">' + ft +
     '<div class="kv"><span>Categoria</span><b>' + esc(p.categoria || '') + '</b><span>Culturas</span><b>' + esc(culturasTxt(p).replace(/^t/, 'T')) + '</b></div>' +
+    ((p.indicadores || []).length ? '<div class="fld dia-f"><span>Praga do dia<small class="est-sub">Toque nas culturas em que ela abre aberta no Ponto. As outras pragas ficam em "Mais pragas".</small></span><div class="dia-c">' + diaCults(p).map(c => { const on = ehDoDia(p, c); return '<button class="btn sm' + (on ? ' on' : '') + '" data-act="prgDia" data-v="' + esc(p.id) + '" data-c="' + esc(c) + '" aria-pressed="' + on + '">' + (on ? ico('check') : '') + esc(c) + '</button>'; }).join('') + '</div></div>' : '') + /* v0.6.28 · ITEM 466 */
     prgAvisos(p) + (p.indicadores || []).map(i => { const L = Sev.limitesDe(i, 'padrao'); return '<div class="rv-p"><b>' + esc(i.nome) + '</b><small>' + esc(descInd(i)) + ' · ' + esc(limTxt(i)) + '</small>' + (L ? regua(L.c, i, 'Régua de limites', { metodologia: 'padrao' }) : '') + '</div>'; }).join('') +
     (p.obs ? '<div class="prg-obs"><b>Observação</b><p>' + esc(p.obs) + '</p></div>' : '') + fonte + prgHistResumo(p) + '</div>' +
     '<div class="rodape"><button class="btn" data-act="prgFoto" data-v="' + esc(p.id) + '">' + ico('cam') + (p.foto ? 'Trocar foto' : 'Pôr foto') + '</button><button class="btn pr" data-act="prgEd" data-v="' + esc(p.id) + '">' + ico('lapis') + 'Editar</button></div>');
@@ -6322,6 +6349,14 @@ document.addEventListener('click', e => {
   if (a === 'pgTira') { pgLe(); PG.inds.splice(+v, 1); pgInds(); return; }
   if (a === 'salvaPraga') { if (t.classList.contains('des')) return; salvarPraga(); return; }
   if (a === 'prgAb') { abrirPraga(v); return; }
+  if (a === 'prgDia') { const p = D.pragas.find(x => x.id === v), c = t.dataset.c; if (!p || !c) return; const tinha = ehDoDia(p, c); /* v0.6.28 · ITEM 466 */
+    const l = tinha ? (p.doDia || []).filter(x => Catalogo.canon(x) !== Catalogo.canon(c)) : (p.doDia || []).concat([c]);
+    /* revisor H1 e H5: muda na hora (sem esperar a nuvem, que sem sinal só confirma depois); dois toques seguidos somam */
+    const antes = p.doDia; p.doDia = l; abrirPraga(v); const pl = $('#pl'); if (pl) pl.innerHTML = prgLista(); toast(p.nome + (tinha ? ' deixou de ser praga do dia em ' : ': praga do dia em ') + c);
+    DB.col('pragas').update(p.id, { doDia: l }, 'Praga ' + p.nome).catch(() => { const pp = D.pragas.find(x => x.id === v); if (pp && pp.doDia === l) { pp.doDia = antes; if ($('#sh [data-act=prgDia]')) abrirPraga(v); } toast('Não deu para gravar a praga do dia'); });
+    return; }
+  if (a === 'maisPragas') { M.maisAb = !M.maisAb; pfBody(); const e = $('#pf .mais-p'); if (e && M.maisAb) entra(e); return; }
+  if (a === 'naoOlheiOutras') { naoOlheiOutras(); return; }
   /* v0.6.14 · ITENS 382 a 386: histórico, conferida, sem limite e importar */
   if (a === 'prgHist') { abrirHist(v); return; } if (a === 'prgConf') { prgConfere(v); return; } if (a === 'prgSemLim') { prgSemLim(v); return; }
   if (a === 'impAbre') { impAbre(); return; } if (a === 'impGrava') { if (!t.classList.contains('des')) impGrava(); return; }
