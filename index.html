@@ -840,7 +840,11 @@ textarea.inp{height:90px;padding:10px 12px;resize:none}
 :root[data-t=escuro] .leaflet-control-attribution{background:rgba(18,21,36,.75)!important;color:#bbb}
 .mon-area{cursor:pointer;transition:fill-opacity .25s}
 .mon-rot{background:none;border:0;text-align:center;pointer-events:none;color:#fff;font:700 11.5px/1.15 var(--f);text-shadow:0 0 3px #000,0 0 3px #000,0 0 2px #000,0 1px 3px #000;transition:opacity .25s}
-.mon-rot b{display:block;font-size:12.5px;white-space:nowrap}.mon-rot span{display:block;font-weight:600;font-size:11.5px}.mon-rot.esm{opacity:.55}
+.sev-p{font-weight:700;color:var(--atx)} /* v0.6.27 · ITEM 465 */
+.est-sub{display:block;font-weight:400;color:var(--atx2);font-size:12.5px;margin-top:2px}.est-l{display:flex;align-items:center;gap:12px}.est-l b{flex:1;display:flex;align-items:center;gap:8px;font-size:15px}.est-l b .ic{width:20px;height:20px} /* v0.6.27 · ITEM 518 */
+.fld.est-falta>span{color:var(--acr);font-weight:700}.fld.est-falta .est button{border-color:var(--acr)} /* v0.6.27 · ITEM 470 */
+.aqui{display:flex;align-items:center;gap:12px;margin:10px 12px 4px;padding:10px 12px;border:1px solid var(--aa);border-radius:var(--r);background:var(--aaS)}.aqui .g{flex:1;min-width:0}.aqui .g b{display:block;font-size:15px}.aqui .g small{color:var(--atx2);font-size:12.5px} /* v0.6.27 · ITEM 469 */
+.mon-rot b{display:block;font-size:12.5px;white-space:nowrap}.mon-rot em{display:inline-block;margin-top:2px;padding:0 6px;border-radius:4px;background:#fff;color:#a32a1f;font:700 12px/1.45 var(--f);font-style:normal;text-shadow:none;box-shadow:0 0 0 1px #a32a1f}.mon-rot span{display:block;font-weight:600;font-size:11.5px}.mon-rot.esm{opacity:.55}
 .mon-pino{background:none;border:0}.mon-pino svg.pn-s{display:block;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.35));transition:transform .15s var(--eo);transform-origin:50% 100%}
 .mon-pino.sel svg.pn-s{transform:scale(1.22)}
 .pn-f{position:absolute;left:20px;top:-3px;width:17px;height:17px;border-radius:50%;background:#fff;border:1px solid rgba(0,0,0,.3);display:grid;place-items:center}
@@ -1124,7 +1128,7 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 
 /* ===== versao.js ===== */
 /* Monitoramento · versão do módulo (o montar.py lê esta linha e carimba o cache do sw.js). */
-const VERSAO = '0.6.26';
+const VERSAO = '0.6.27';
 
 /* ===== icones.js ===== */
 /* Monitoramento · icones.js — ícones do módulo (traço de 24 px, cor herdada) e atalhos. Os 4 estádios têm ícone próprio. Prefixo: ico/P. */
@@ -1137,7 +1141,7 @@ cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',mapa
 semana:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',nota:'<path d="M5 4h14v12l-4 4H5z"/><path d="M15 20v-4h4M8 9h8M8 13h5"/>',
 menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',gps:'<circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
 pino:'<path d="M12 21s-6-5.5-6-10.5a6 6 0 0 1 12 0C18 15.5 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.2"/>',
-play:'<path d="M7 5l12 7-12 7z"/>',pausa:'<path d="M8 5v14M16 5v14"/>',trava:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',para:'<rect x="6" y="6" width="12" height="12" rx="2"/>',
+play:'<path d="M7 5l12 7-12 7z"/>',vibra:'<rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4.5 9v6M19.5 9v6M2 10.5v3M22 10.5v3"/>',pausa:'<path d="M8 5v14M16 5v14"/>',trava:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',para:'<rect x="6" y="6" width="12" height="12" rx="2"/>',
 desfaz:'<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',mover:'<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',girar:'<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4.5h-4.5"/>',norte:'<path d="M12 3l4.2 9h-8.4z" fill="currentColor"/><path d="M12 21l-4.2-9h8.4z"/>',girarE:'<path d="M6.5 9.5a7 7 0 1 1-1 5"/><path d="M4.5 4.5v5h5"/>',girarD:'<path d="M17.5 9.5a7 7 0 1 0 1 5"/><path d="M19.5 4.5v5h-5"/>',lixo:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
 info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/>',pivo:'<circle cx="12" cy="12" r="9"/><path d="M12 12V3M12 12l7.8 4.5M12 12l-7.8 4.5"/>',
 retang:'<path d="M5 6l13-2 2 14-15 2z"/>',caminhar:'<path d="M4 19c3-1 3-6 6-7s5 3 8 1 2-7 2-7"/><circle cx="4" cy="19" r="1.5"/><circle cx="20" cy="6" r="1.5"/>',
@@ -2858,7 +2862,7 @@ const Mapa = (function () {
           const reg = { a, pg, mk: null, nivel: e.nivel, fora: !!esm || e.nivel === 'F', un: a.pivoId || a.id, ex: [] };
           /* v0.6.12 · partes sem cultivo (ruas e centro do pivô): escuras e tracejadas por cima do talhão, sem toque */
           if (a.semCult && o.semCult !== false) a.semCult.forEach(q => reg.ex.push(L.polygon(q, { color: '#fff', weight: 1, opacity: esm ? .45 : .9, dashArray: '3 4', fillColor: '#2b2a25', fillOpacity: esm ? .3 : .62, interactive: false, className: 'mon-sc' }).addTo(grupo))); /* revisor 3, 4 e 5: esmaecidos e encerrados não entram; o pivô conta como uma área */ ar.lista.push(reg);
-          if (o.rotulos !== false) { const c = Geo.centro(a.poly), ct = a.tipo === 'setor' && a.pivoId ? o.centroSetor && o.centroSetor(a) || c : c; const mk = L.marker(ct, { interactive: false, icon: L.divIcon({ className: 'mon-rot' + (esm ? ' esm' : ''), html: '<b>' + String(a.nome).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])) + '</b><span>' + (e.rot || (e.dias == null ? 'sem visita' : e.dias + ' d')) + '</span>' /* revisor 5: nome com escape */, iconSize: [90, 30], iconAnchor: [45, 15] }) }).addTo(grupo); rot.push([pg, mk]); reg.mk = mk; }
+          if (o.rotulos !== false) { const c = Geo.centro(a.poly), ct = a.tipo === 'setor' && a.pivoId ? o.centroSetor && o.centroSetor(a) || c : c; const mk = L.marker(ct, { interactive: false, icon: L.divIcon({ className: 'mon-rot' + (esm ? ' esm' : ''), html: '<b>' + String(a.nome).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])) + '</b><span>' + (e.rot || (e.dias == null ? 'sem visita' : e.dias <= 0 ? 'hoje' : 'há ' + e.dias + (e.dias === 1 ? ' dia' : ' dias'))) + '</span>' + (e.nivel === 'D' && !esm ? '<em>Dano</em>' : '') /* v0.6.27 · ITEM 465: dias por extenso e a marca no talhão em Dano */ /* revisor 5: nome com escape */, iconSize: [90, 30], iconAnchor: [45, 15] }) }).addTo(grupo); rot.push([pg, mk]); reg.mk = mk; }
         });
         api.rotulosAuto(); api._areaAgrupa(false);
         if (api._entra) { const novos = []; grupo.eachLayer(l => { const el = l.getElement && l.getElement(); if (el && !el.classList.contains('mon-sai')) novos.push(el); }); novos.forEach(e => e.classList.add('mon-entra')); setTimeout(() => novos.forEach(e => e.classList.remove('mon-entra')), 160); api._entra = false; }
@@ -3048,6 +3052,32 @@ const layers = [];
   layers.push = (...a) => { const r = _push(...a); setTimeout(() => typeof syncHist === 'function' && syncHist(), 0); return r; };
   layers.pop = () => { const r = _pop(); setTimeout(() => typeof syncHist === 'function' && syncHist(), 0); return r; }; }
 const T = {}, I = {};
+/* v0.6.27 · ITEM 465 (M-001): dias escritos por extenso ("há 3 dias", "em 1 dia"), nunca "3 d" */
+const diasTxt = n => (n === 1 ? '1 dia' : n + ' dias');
+const haDias = d => (d == null ? 'sem visita' : d <= 0 ? 'hoje' : 'há ' + diasTxt(d));
+const vencTxt = v => (v < 0 ? 'atrasado ' + diasTxt(-v) : v === 0 ? 'hoje' : 'em ' + diasTxt(v));
+/* v0.6.27 · ITEM 467 (M-003): vibração no campo (curta: ponto salvo; dupla: entrou ou saiu da área; longa: GPS sumiu).
+   Liga por padrão; a chave fica em Mais. O aparelho que não vibra (PC, iPhone) simplesmente não faz nada. */
+const CONFERIR = () => /[?&]conferir\b/.test(location.search); /* v0.6.27 · ITEM 468 */
+const VIB_CHAVE = 'monitoramento-vibrar', VIB = { ponto: 40, area: [70, 90, 70], gps: 450 };
+const vibraLigada = () => { try { return localStorage.getItem(VIB_CHAVE) !== '0'; } catch (e) { return true; } };
+function vibra(tipo) { try { if (vibraLigada() && navigator.vibrate) navigator.vibrate(VIB[tipo] || 40); } catch (e) { /* sem vibração */ } }
+/* v0.6.27 · ITENS 469 e 475: a última posição do GPS (de qualquer tela) e a área onde ela cai */
+const POS = { c: null, t: 0, prec: null };
+const guardaPos = (c, prec) => { POS.c = c; POS.t = Date.now(); POS.prec = prec == null ? null : +prec; };
+/* revisor F4: só vale posição recente (até 1 minuto) e boa (até 50 m); a do Wi-Fi ou do PC (centenas de metros) não diz o talhão */
+const posBoa = () => !!POS.c && Date.now() - POS.t < 60000 && (POS.prec == null || POS.prec <= 50);
+const areaNoPonto = c => (c ? D.areas.find(a => (a.aneis && a.aneis.length ? a.aneis : [a.poly]).some(P => Geo.dentro(c, P))) || null : null);
+/* pede uma posição agora (sem ligar o GPS de vez); cb(área ou null). Usa a posição de até 1 minuto atrás, se houver. */
+/* revisor F4: só pede a posição se a pessoa já deu a permissão (nada de pedido de GPS no meio da lista) */
+function ondeAgora(cb) {
+  if (posBoa()) { cb(areaNoPonto(POS.c)); return; }
+  if (!navigator.geolocation || !navigator.permissions || !navigator.permissions.query) { cb(null); return; }
+  navigator.permissions.query({ name: 'geolocation' }).then(st => {
+    if (st.state !== 'granted') { cb(null); return; }
+    navigator.geolocation.getCurrentPosition(p => { guardaPos([p.coords.latitude, p.coords.longitude], p.coords.accuracy); cb(posBoa() ? areaNoPonto(POS.c) : null); }, () => cb(null), { enableHighAccuracy: true, maximumAge: 60000, timeout: 10000 });
+  }).catch(() => cb(null));
+}
 const hojeStr = () => { const m = /[?&]hoje=(\d{4}-\d\d-\d\d)/.exec(location.search); if (m) return m[1]; const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const fmtD = s => s.slice(8, 10) + '/' + s.slice(5, 7);
 const addDias = (s, n) => { const d = new Date(s + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -3148,7 +3178,7 @@ document.documentElement.classList.toggle('pc', SO_PC()); document.documentEleme
 const EU = { w: null, m: null, pos: null, prec: null, t: 0, erro: null, cb: null, voou: false, esperando: false };
 function euLiga(m, cb) {
   euDesliga(); if (!navigator.geolocation || !m) return false; EU.m = m; EU.cb = cb || null;
-  EU.w = navigator.geolocation.watchPosition(p => { try { Rumo.gps(p.coords); } catch (e) {} EU.pos = [p.coords.latitude, p.coords.longitude]; EU.prec = Math.round(p.coords.accuracy); EU.t = Date.now(); EU.erro = null; if (S.mapa === EU.m) EU.m.eu(EU.pos, EU.prec); if (EU.cb) EU.cb(); },
+  EU.w = navigator.geolocation.watchPosition(p => { try { Rumo.gps(p.coords); } catch (e) {} EU.pos = [p.coords.latitude, p.coords.longitude]; guardaPos(EU.pos, p.coords.accuracy); EU.prec = Math.round(p.coords.accuracy); EU.t = Date.now(); EU.erro = null; if (S.mapa === EU.m) EU.m.eu(EU.pos, EU.prec); if (EU.cb) EU.cb(); },
     e => { EU.erro = e.code; if (e.code !== 3) EU.pos = null; const cb = EU.cb; if (cb) cb();
       /* permissão negada: o GPS desliga, e o próximo "Onde estou" pede de novo (a pessoa pode ter liberado) */
       if (e.code === 1 && EU.w != null) { navigator.geolocation.clearWatch(EU.w); EU.w = null; EU.m = null; EU.esperando = false; } }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
@@ -3242,7 +3272,7 @@ function piorInd(a, v, cat) {
 const indDoFiltro = (a, v) => (/^cat:/.test(S.indG) ? piorInd(a, v, S.indG.slice(4)) : S.indG !== 'todas' ? INDS().find(i => i.id === S.indG) : piorInd(a, v));
 const indSelA = a => { const x = INDS().find(i => i.id === S.indA); return x || piorInd(a, Sev.ultimaVisita(D.visitas, a.id)); }; /* revisor 20: o dia inteiro */
 const padSheet = () => (innerWidth >= 900 ? { paddingTopLeft: [30, 70], paddingBottomRight: [400, 30] } : { paddingTopLeft: [30, 70], paddingBottomRight: [30, 270] });
-const prox = ev => (ev < 0 ? 'atrasada ' + (-ev) + ' d' : ev === 0 ? 'vence hoje' : 'em ' + ev + ' d');
+const prox = ev => (ev < 0 ? 'atrasada ' + diasTxt(-ev) : ev === 0 ? 'vence hoje' : 'em ' + diasTxt(ev)); /* v0.6.27 · ITEM 465 */
 
 /* ---- Mapa geral ---- */
 T.mapa = () => '<div class="tela" data-s="mapa">' + topoRaiz((D.cfg.fazenda || 'Fazenda Demonstração'), (D.cfg.local || 'Dados inventados'), '<button class="ib" data-act="go" data-v="ativ" aria-label="Atividades" title="Atividades recentes e tabela dos talhões">' + ico('lista') + '</button>') + '<div class="mapa" id="mp"><div class="mapael" id="mm"></div><div class="sobre mon-ctl" style="top:auto;bottom:30px"><button class="ib" data-act="medir" aria-pressed="false" aria-label="Medir distância e área" title="Medir distância e área">' + ico('regua') + '</button><button class="ib" data-act="haloAb" aria-pressed="false" aria-label="Halos" title="Halos (faixas em volta dos talhões)">' + ico('halo') + '</button><button class="ib" data-act="verTodos" aria-label="Ver todos os talhões" title="Ver todos os talhões">' + ico('enquadra') + '</button><button class="ib" data-act="euVai" aria-label="Onde estou" title="Onde estou">' + ico('gps') + '</button></div>' + medBarHTML() +
@@ -3395,7 +3425,7 @@ const legPes = d => (d && d.pes.length > 1 ? '<div class="tag" style="margin:8px
 /* v0.5.0 · a legenda mostra os limites no formato do indicador (0,5 folha por planta, 20 %) e vale para cada planta */
 function legArea(x, a) { const L = limDe(x.ind, a); if (!L) return '<div class="tag">' + esc(x.ind.nome) + '</div><div>Sem limite definido</div>'; const f = v => fmtV(v, x.ind); return '<div class="tag" style="margin-bottom:5px">' + esc(x.ind.nome) + ' · cada planta</div><div style="display:flex;flex-direction:column;gap:3px"><span><i class="sw E"></i> abaixo de ' + f(L.c) + '</span><span><i class="sw C"></i> de ' + f(L.c) + ' a menos de ' + f(L.d) + '</span><span><i class="sw D"></i> ' + f(L.d) + ' ou mais</span></div>'; }
 I.area = (n, p) => {
-  const a = area(p.id); S.A = a; S.visita = 0; S.diaData = DIAS(a)[0] || null; S.pt = null; S.ptKey = null; S.indA = null; S.oculto = {};
+  const a = area(p.id); S.A = a; S.ultArea = a.id; /* v0.6.27 · ITEM 475 */ S.visita = 0; S.diaData = DIAS(a)[0] || null; S.pt = null; S.ptKey = null; S.indA = null; S.oculto = {};
   if (p.dia) { const k = DIAS(a).indexOf(p.dia); if (k >= 0) { S.visita = k; S.diaData = p.dia; } } /* v0.6.10: aberta pelas Atividades, já no dia tocado */
   autoCam(); const x = indSelA(a);
   S.mapa = Mapa.criar($('#mm'), { centro: Geo.centro(a.poly), zoom: 17, giro: true }); S.mapa.giroBotoes(null, { pos: 'top:64px' }); /* v0.6.21 · ITEM 442: debaixo do botão das camadas */ $('#sind').innerHTML = ddHTML('indA', '', itensInd(a, x), x.id); $('#camp').innerHTML = camPanel();
@@ -3433,16 +3463,22 @@ function abrirPonto(i) {
   const ft = fotos ? '<button class="pt-ft leaf" data-act="fotoG" data-v="' + i + '" style="display:block;width:100%"><img src="' + fotos[0] + '" alt="Foto do ponto ' + p.ordem + '" style="width:100%;display:block">' + '<span class="cap">' + esc(x.ind.nome) + ': ' + esc(valTxt(val, x.ind)) + '</span></button>'
     : p.foto ? '<button class="pt-ft leaf" data-act="fotoG" data-v="' + i + '" style="display:block;width:100%">' + fotoSVG(val, i + a.id.length) + '<span class="cap">' + esc(x.ind.nome) + ': ' + esc(valTxt(val, x.ind)) + ' · imagem ilustrativa</span></button>'
     : '<div class="pt-ft" style="padding:16px;text-align:center;color:var(--atx3);font-size:14px;background:var(--ab2)">' + ico('cam') + '<div>Sem foto neste ponto</div></div>';
-  const est = ['Vegetativo', 'Floração', 'Frutificação', 'Colheita'][p.estadio == null ? 2 : p.estadio];
+  const ek = estVisita(v, p), est = ek == null ? 'não anotado' : ESTADIOS[ek][1], estRot = p.estadio != null ? 'Estádio da planta' : 'Estádio da área'; /* v0.6.27 · ITEM 518: o ponto antigo mostra o seu; o novo, o da área (visita); sem nada, "não anotado" (revisor F10 e G8) */
   sheetTroca('sh', '<div class="grip"></div><div class="sh-h"><div style="flex:1"><h2>Ponto ' + p.ordem + ' de ' + nP + '</h2><small>' + esc(a.nome) + ' · visita ' + fmtD(v.data) + ' · ' + esc(p.hora || '') + (dia.pes.length > 1 ? ' · ' + esc(p._pes) : '') + '</small></div><span class="pil ' + (nivelPt(p, x.ind, a)) + '">' + NOMESEV[nivelPt(p, x.ind, a)] + '</span><button class="ib" style="margin:-8px -8px 0 0" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button></div>' +
-    '<div class="sh-b">' + ft + regua(val === null ? null : Sev.escalaAmostra(val, x.ind), x.ind, x.nome + ' · esta planta' + (Sev.tipoDe(x.ind) === 'porcentagem' ? ' (' + valTxt(val, x.ind) + ')' : ''), a) + '<div id="ptv">' + vizDD() + '</div><div id="ptb">' + indTab(p.v || {}, a) + '</div><div class="kv"><span>Local</span><b>' + p.lat.toFixed(5) + ', ' + p.lng.toFixed(5) + '</b><span>Executor</span><b>' + esc(v.executor || '—') + '</b><span>Estádio</span><b>' + est + '</b></div></div>', () => { S.pt = null; desenhaArea(); });
+    '<div class="sh-b">' + ft + regua(val === null ? null : Sev.escalaAmostra(val, x.ind), x.ind, x.nome + ' · esta planta' + (Sev.tipoDe(x.ind) === 'porcentagem' ? ' (' + valTxt(val, x.ind) + ')' : ''), a) + '<div id="ptv">' + vizDD() + '</div><div id="ptb">' + indTab(p.v || {}, a) + '</div><div class="kv"><span>Local</span><b>' + p.lat.toFixed(5) + ', ' + p.lng.toFixed(5) + '</b><span>Executor</span><b>' + esc(v.executor || '—') + '</b><span>' + estRot + '</span><b>' + est + '</b></div></div>', () => { S.pt = null; desenhaArea(); });
 }
 /* Resumo da área: o layout da v0.4.1 (ITEM 258 reprovado em 22/11: "o outro está melhor"); o valor de cada indicador
    é o RESULTADO DA VISITA (média), pela regra aprovada no ITEM 256. */
+/* v0.6.27 · ITEM 518: o ponto antigo (com estádio próprio) mostra o seu; senão o estádio da visita; sem os dois, o mais anotado nos pontos (revisor G1: o dado já anotado não muda) */
+function estVisita(v, p) {
+  if (p && p.estadio != null) return p.estadio; if (v && v.estadio != null) return v.estadio;
+  const n = {}; ((v && v.pontos) || []).forEach(q => { if (q.estadio != null) n[q.estadio] = (n[q.estadio] || 0) + 1; });
+  const k = Object.keys(n).sort((a, b) => n[b] - n[a])[0]; return k == null ? null : +k;
+}
 function abrirResumoArea() {
   const a = S.A, dia = diaSel(), v = dia && dia.v; if (!v) { toast('Esta área ainda não tem visita'); return; } S.pt = 'res';
   const vals = valsVisita(a, v);
-  sheetTroca('sh', '<div class="grip"></div><div class="sh-h"><div style="flex:1"><h2>Resumo de ' + esc(a.nome) + '</h2><small>Média de cada indicador · visita ' + fmtD(v.data) + '</small></div><button class="ib" style="margin:-8px -8px 0 0" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button></div><div class="sh-b">' + cartaoMon(a, dia) + '<div id="ptv">' + vizDD() + '</div><div id="ptb">' + indTab(vals, a, true) + '</div></div><div class="sh-f"><div class="lin"><button class="btn" data-act="go" data-v="semana">' + ico('semana') + 'Semana</button><button class="btn pr" data-act="monit" data-v="' + esc(a.id) + '">' + ico('play') + 'Monitorar</button></div></div>', () => { S.pt = null; });
+  sheetTroca('sh', '<div class="grip"></div><div class="sh-h"><div style="flex:1"><h2>Resumo de ' + esc(a.nome) + '</h2><small>Média de cada indicador · visita ' + fmtD(v.data) + (estVisita(v) != null ? ' · ' + ESTADIOS[estVisita(v)][1] : '') + '</small></div><button class="ib" style="margin:-8px -8px 0 0" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button></div><div class="sh-b">' + cartaoMon(a, dia) + '<div id="ptv">' + vizDD() + '</div><div id="ptb">' + indTab(vals, a, true) + '</div></div><div class="sh-f"><div class="lin"><button class="btn" data-act="go" data-v="semana">' + ico('semana') + 'Semana</button><button class="btn pr" data-act="monit" data-v="' + esc(a.id) + '">' + ico('play') + 'Monitorar</button></div></div>', () => { S.pt = null; });
 }
 /* v0.6.8 · cartão "Monitoramento" (como na Cropwise): responsáveis, horário, amostras, distância, tempo na área,
    tempo médio por amostra e densidade amostral (hectares por amostra). O tempo é o de dentro da área (minDentro);
@@ -3515,13 +3551,21 @@ function barraMon() {
   const agora = Date.now(), velha = e.ultLeitura && agora - e.ultLeitura > 60000 ? Math.round((agora - e.ultLeitura) / 60000) : 0;
   st.textContent = !M.run ? 'Gravação pausada' : M.semGps ? (M.pos ? 'Sem GPS: lugar marcado no mapa' : 'Sem GPS: toque no mapa onde você está') : !M.pos ? 'Procurando o GPS' : ({ dentro: 'Dentro do ', borda: 'Na borda do ', fora: 'Fora do ' }[lugarMon()]) + M.a.nome; /* v0.6.26 · ITEM 471 */
   const fora = M.run && !M.semGps && !!M.pos && lugarMon() === 'fora'; st.classList.toggle('fora', fora);
+  /* v0.6.27 · ITEM 467: entrou ou saiu da área. Revisor F5: a mudança precisa durar 3 s (andar na borda não vibra toda hora);
+     pausado, a conta recomeça sem vibrar; sem GPS, ela só espera */
+  if (M.run && !M.semGps && M.pos) {
+    if (M.vibFora == null) { M.vibFora = fora; M.vibCand = null; }
+    else if (fora === M.vibFora) M.vibCand = null;
+    else if (M.vibCand !== fora) { M.vibCand = fora; M.vibCandDesde = Date.now(); }
+    else if (Date.now() - M.vibCandDesde >= 3000) { M.vibFora = fora; M.vibCand = null; vibra('area'); }
+  } else if (!M.run) { M.vibFora = null; M.vibCand = null; } /* sem GPS por um instante, a conta só espera */
   if (dot) { dot.classList.toggle('off', M.semGps || !M.run); dot.classList.toggle('fora', fora && !dot.classList.contains('off')); } /* "Fora" com bolinha amarela, não verde */
   sub.textContent = !M.run ? 'O tempo pausado não conta' : M.semGps ? 'Mais de 2 min sem sinal fica fora da conta' :
     'GPS ligado, gravando' + (velha ? ' · última leitura há ' + velha + ' min' : M.prec ? ' · ±' + Math.round(M.prec) + ' m' : '') + (M.wake ? ' · tela acesa' : '');
   $('#mtm').textContent = hm(e.msDentro); $('#md').textContent = Math.round(e.distM); $('#mi').textContent = M.pontos.length; contaMon(); distMon(); /* v0.6.15 · "3 de 4 pontos" e a distância do último ponto */
 }
 function gpsPos(c, prec) {
-  const t = Date.now(); M.pos = c; M.prec = prec; M.semGps = false; S.mapa && S.mapa.eu(c, prec);
+  const t = Date.now(); M.pos = c; M.prec = prec; M.semGps = false; M.semGpsDesde = 0; M.vibGps = false; guardaPos(c, prec); S.mapa && S.mapa.eu(c, prec);
   if (M.mo) {
     const r = M.mo.leitura({ lat: c[0], lng: c[1], prec: prec || 0, t }), e = M.mo.estado();
     if (r === 'ok' && e.nTrilha !== M.nTr) { trilhaMon(); S.mapa && S.mapa.limpar && refMon(); }
@@ -3536,7 +3580,7 @@ function trilhaMon() { const tr = M.mo.trilha(); M.nTr = tr.length; M.trechos = 
 /* guarda a atividade no aparelho (no máximo a cada 5 s; sempre ao marcar ponto) para não perder nada se a aba fechar */
 function guardaMon(forca) {
   if (!M.mo || M.salvo) return; const t = Date.now(); if (!forca && t - M.ultGuarda < 5000) return; M.ultGuarda = t;
-  const o = { v: 1, areaId: M.a.id, inicio: M.inicio, estPadrao: M.estPadrao, run: M.run, deixada: !!M.deixada, vid: M.vid, executor: M.executor, amostra: amVisita(), pontos: M.pontos.map(p => { const o = Object.assign({}, p, { fotos: [], nf: p.fotosOk ? (p.fotos.length || p.nf || 0) : (p.nf || 0), fp: p.fotos.length && !p.fotosOk ? p.fotos.length : 0 }); delete o.fotosOk; return o; }), /* nf só conta foto já guardada; fp = fotos ainda gravando (se o app cair agora, o aviso diz) */ semFotos: !!M.semFotos, motor: M.mo.exportar(), em: t };
+  const o = { v: 1, areaId: M.a.id, inicio: M.inicio, estadio: M.estadio, run: M.run, deixada: !!M.deixada, vid: M.vid, executor: M.executor, amostra: amVisita(), pontos: M.pontos.map(p => { const o = Object.assign({}, p, { fotos: [], nf: p.fotosOk ? (p.fotos.length || p.nf || 0) : (p.nf || 0), fp: p.fotos.length && !p.fotosOk ? p.fotos.length : 0 }); delete o.fotosOk; return o; }), /* nf só conta foto já guardada; fp = fotos ainda gravando (se o app cair agora, o aviso diz) */ semFotos: !!M.semFotos, motor: M.mo.exportar(), em: t };
   try { localStorage.setItem(GUARDA, JSON.stringify(o)); M.guardaFalhou = false; } catch (e) { if (!M.guardaFalhou) toast('A memória do celular está cheia: a visita não está sendo guardada'); M.guardaFalhou = true; }
 }
 /* as fotos de cada ponto são guardadas uma vez só, à parte */
@@ -3612,8 +3656,8 @@ async function telaAcesa() {
 }
 function visMon() { if (!M.mo || M.salvo) return; const t = Date.now(); if (document.visibilityState === 'hidden') { M.mo.oculto(t); guardaMon(true); } else { M.mo.visivel(t); telaAcesa(); barraMon(); } }
 I.monitorar = (n, p) => {
-  const a = area(p.id), g = p.retomar ? guardada() : null;
-  Object.assign(M, { a, pontos: g ? g.pontos.map(q => Object.assign({}, q, { fotos: [] })) : [], semFotos: g ? !!g.semFotos : false, trechos: [], nTr: 0, ativa: true, caminho: [], pos: null, prec: null, d: 0, run: g ? g.run !== false : true, semGps: false, seguir: true, cur: null, salvo: false, inicio: g ? g.inicio : new Date().toISOString(), ultGuarda: 0, estPadrao: g ? g.estPadrao : M.estPadrao, deixada: false, salvando: false, vid: (g && g.vid) || DB.novoId(), executor: (g && g.executor) || usuario(), amostra: amDaGuardada(g) });
+  const a = area(p.id), g = p.retomar ? guardada() : null; S.ultArea = p.id; /* revisor: monitorar também conta como a última área aberta (ITEM 475) */
+  Object.assign(M, { vibFora: null, vibGps: false, semGpsDesde: 0, a, pontos: g ? g.pontos.map(q => Object.assign({}, q, { fotos: [] })) : [], semFotos: g ? !!g.semFotos : false, trechos: [], nTr: 0, ativa: true, caminho: [], pos: null, prec: null, d: 0, run: g ? g.run !== false : true, semGps: false, seguir: true, cur: null, salvo: false, inicio: g ? g.inicio : new Date().toISOString(), ultGuarda: 0, estadio: g ? estDoRascunho(g) : null, estAbre: false, /* v0.6.27 · ITEM 518: o estádio é da área, um por visita; a visita nova começa sem (revisor F1) */ deixada: false, salvando: false, vid: (g && g.vid) || DB.novoId(), executor: (g && g.executor) || usuario(), amostra: amDaGuardada(g) });
   /* v0.6.3 · as fotos voltam do banco do navegador sem travar a tela; salvar a visita espera por elas */
   M.fotosProntas = Promise.all(M.pontos.map(q => fotosGuardadas(q, M.vid).then(f => { q.fotos = f; q.fotosOk = !!f.length; }))).then(() => {
     /* foto que não chegou a ser guardada (o app caiu logo depois de salvar o ponto): avisa, em vez de sumir calado */
@@ -3627,9 +3671,11 @@ I.monitorar = (n, p) => {
   S.mapa.map.on('dragstart', () => { M.seguir = false; });
   S.mapa.map.on('click', ev => { if (M.semGps) gpsManual([ev.latlng.lat, ev.latlng.lng]); });
   $('#bpa').innerHTML = M.run ? ico('pausa') + 'Pausar' : ico('play') + 'Continuar';
-  M.tm = setInterval(() => { if (!$('#mtm') || !M.mo) return; M.mo.batida(Date.now()); barraMon(); }, 1000);
+  M.tm = setInterval(() => { if (!$('#mtm') || !M.mo) return; M.mo.batida(Date.now()); barraMon();
+    if (M.semGps && !M.run) M.semGpsDesde = Date.now(); /* revisor F6: o tempo sem GPS conta só gravando */
+    if (M.semGps && M.semGpsDesde && !M.vibGps && M.run && Date.now() - M.semGpsDesde > 5000) { M.vibGps = true; vibra('gps'); } }, 1000); /* v0.6.27 · ITEM 467: GPS sumido há mais de 5 s */
   /* sem timeout: celular parado pode ficar sem leitura nova, e isso não é falta de sinal */
-  if (navigator.geolocation) M.gps = navigator.geolocation.watchPosition(pos => { try { Rumo.gps(pos.coords); } catch (e) {} gpsPos([pos.coords.latitude, pos.coords.longitude], pos.coords.accuracy); }, err => { if (err && err.code === 3) return; M.semGps = true; if (M.mo) M.mo.semSinal(Date.now()); barraMon(); }, { enableHighAccuracy: true, maximumAge: 0 });
+  if (navigator.geolocation) M.gps = navigator.geolocation.watchPosition(pos => { try { Rumo.gps(pos.coords); } catch (e) {} gpsPos([pos.coords.latitude, pos.coords.longitude], pos.coords.accuracy); }, err => { if (err && err.code === 3) return; if (!M.semGps) M.semGpsDesde = Date.now(); /* v0.6.27 · ITEM 467: a vibração espera 5 s (um erro passageiro não vibra) */ M.semGps = true; if (M.mo) M.mo.semSinal(Date.now()); barraMon(); }, { enableHighAccuracy: true, maximumAge: 0 });
   else { M.semGps = true; }
   pegaTrava().then(ok => { if (!ok && M.ativa && !M.salvo) { M.salvo = true; S.stack[S.stack.length - 1].guard = null; S.stack.pop(); mostrar(-1); setTimeout(avisoOutraAba, 300); } });
   document.addEventListener('visibilitychange', visMon); telaAcesa(); barraMon(); faixaLinhas(); if (g) { guardaMon(true); toast(g.deixada ? 'Visita retomada. O tempo fora contou como pausa' : 'Atividade retomada: ' + a.nome); } else guardaMon(true);
@@ -3658,7 +3704,8 @@ function marcar() {
   if (!M.pos) { toast(M.semGps ? 'Toque no mapa para marcar onde você está' : 'Aguardando o GPS'); return; }
   /* v0.6.0 · ITEM 251: só marca ponto quem está dentro da área (o motor confirmou a entrada, ou a posição está dentro do desenho) */
   if (lugarMon() === 'fora') { /* v0.6.26 · ITEM 471: a mesma regra da faixa */ toast('Você está fora do ' + M.a.nome + '. Entre na área para marcar o ponto'); return; }
-  const i = M.pontos.length + 1; M.cur = { i, lat: +M.pos[0].toFixed(6), lng: +M.pos[1].toFixed(6), hora: new Date().toTimeString().slice(0, 5), estadio: M.estPadrao == null ? 2 : M.estPadrao, fotos: [], v: {} }; pragasDe(M.a).forEach(g => (g.indicadores || []).forEach(i => { M.cur.v[i.id] = 0; })); /* v0.6.13 · ITEM 373: só as pragas da cultura da área */
+  M.estAbre = false; /* revisor G3: o Trocar aberto num ponto fechado não passa para o próximo */
+  const i = M.pontos.length + 1; M.cur = { i, lat: +M.pos[0].toFixed(6), lng: +M.pos[1].toFixed(6), hora: new Date().toTimeString().slice(0, 5), fotos: [], v: {} }; pragasDe(M.a).forEach(g => (g.indicadores || []).forEach(i => { M.cur.v[i.id] = 0; })); /* v0.6.13 · ITEM 373: só as pragas da cultura da área */
   M.tAbriu = Date.now(); sheet('sh', '<div class="top"><button class="ib" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button><h1>Ponto ' + i + '<small>' + esc(M.a.nome) + ' · agora</small></h1></div><div class="form larg" id="pf"></div><div class="rodape"><button class="btn" data-act="camera">' + ico('cam') + 'Câmera</button><button class="btn pr" data-act="salvarPt">' + ico('check') + 'Salvar ponto</button></div>'); pfBody();
 }
 /* v0.5.0 · uma linha por indicador, do jeito da Cropwise: cada amostra é uma planta.
@@ -3671,16 +3718,31 @@ function linhaInd(i, v) {
   if (t === 'presenca') return '<div class="pr-l">' + nome + '<div class="seg2" role="group" aria-label="' + esc(i.nome) + '"><button data-act="pres" data-i="' + esc(i.id) + '" data-v="0" class="' + (v ? '' : 'on') + '" aria-pressed="' + !v + '">Não</button><button data-act="pres" data-i="' + esc(i.id) + '" data-v="1" class="' + (v ? 'on' : '') + '" aria-pressed="' + !!v + '">Sim</button></div></div>';
   return '<div class="pr-l">' + nome + '<div class="step"><button data-act="mv" data-i="' + esc(i.id) + '" data-d="-1" aria-label="Menos ' + esc(i.nome) + '">−</button><input class="stp-n" data-i="' + esc(i.id) + '" inputmode="numeric" pattern="[0-9]*" value="' + (v || 0) + '" aria-label="' + esc(i.nome) + '"><button data-act="mv" data-i="' + esc(i.id) + '" data-d="1" aria-label="Mais ' + esc(i.nome) + '">+</button></div></div>';
 }
+/* v0.6.27 · ITEM 518 (dono, 11/12: "o estádio fenológico não é por planta, é por área"): o estádio é da área, um por visita.
+   Sem estádio (primeiro ponto) ou ao tocar em Trocar: os quatro botões. Depois: uma linha só, com Trocar. */
+/* revisor G1: o rascunho de antes desta versão tem estPadrao (o estádio do último ponto). Só vira o da visita se todos os
+   pontos já marcados tiverem esse mesmo estádio; senão a pessoa escolhe de novo, e cada ponto antigo mantém o seu */
+function estDoRascunho(g) {
+  if (g.estadio != null) return g.estadio; if (g.estPadrao == null) return null;
+  return (g.pontos || []).every(q => q.estadio == null || q.estadio === g.estPadrao) ? g.estPadrao : null;
+}
+function estHTML() {
+  const k = M.estadio;
+  if (k == null || M.estAbre) return '<div class="fld' + (k == null ? ' est-falta' : '') + '" id="pf-est"><span>Estádio da área<small class="est-sub">' + (k == null ? 'Toque em um. ' : '') + 'Vale para todos os pontos desta visita.</small></span><div class="est">' + ESTADIOS.map((e, i) => '<button class="' + (k === i ? 'on' : '') + '" data-act="est" data-v="' + i + '">' + ico(e[0]) + e[1] + '</button>').join('') + '</div></div>';
+  return '<div class="fld" id="pf-est"><span>Estádio da área<small class="est-sub">Vale para todos os pontos desta visita.</small></span><div class="est-l"><b>' + ico(ESTADIOS[k][0]) + ESTADIOS[k][1] + '</b><button class="btn sm" data-act="estTroca">Trocar</button></div></div>';
+}
 function pfBody() {
   const c = M.cur, sc = $('#pf').scrollTop;
   $('#pf').innerHTML = avisoPerto() + nadaHTML() + '<div class="faixa" id="fx">' + c.fotos.map(f => '<div class="ft"><img src="' + f + '" alt="" style="width:100%;height:100%;object-fit:cover"></div>').join('') + '<button class="ft add" data-act="camera">' + ico('cam') + '<span>Adicionar<br>foto</span></button></div>' +
-    '<div class="fld"><span>Estádio da planta</span><div class="est">' + ESTADIOS.map((e, k) => '<button class="' + (c.estadio === k ? 'on' : '') + '" data-act="est" data-v="' + k + '">' + ico(e[0]) + e[1] + '</button>').join('') + '</div></div>' +
+    estHTML() +
     '<div class="fld"><span>Nesta planta</span>' + pontoAvisoCult(M.a) + pragasDe(M.a).filter(g => (g.indicadores || []).length).map(g => pragaPontoHTML(g, c)).join('') + '</div>'; /* v0.6.15 · "Não olhei" por praga */
   $('#pf').scrollTop = sc;
 }
 function salvarPonto() {
-  if (!M.cur) return; M.tSalvo = Date.now(); const semAntes = M.semFotos, nf = M.cur.fotos.length;
-  const p = M.cur, n = M.pontos.length + 1; M.estPadrao = p.estadio; M.pontos.push(p); M.cur = null; voltar(); refMon(); barraMon(); guardaMon(true);
+  if (!M.cur) return;
+  if (M.estadio == null) { /* v0.6.27 · ITEM 470: sem estádio não salva; o campo fica à vista */ toast('Escolha o estádio da área primeiro'); const f = $('#pf-est'); if (f) f.scrollIntoView({ block: 'center', behavior: REDUZ_MOV() ? 'auto' : 'smooth' }); return; }
+  M.tSalvo = Date.now(); const semAntes = M.semFotos, nf = M.cur.fotos.length;
+  const p = M.cur, n = M.pontos.length + 1; M.pontos.push(p); M.cur = null; voltar(); refMon(); barraMon(); guardaMon(true); vibra('ponto'); /* v0.6.27 · ITEM 467 */
   /* v0.6.2 · M40-03: o aviso de memória cheia não fica escondido atrás do "Ponto salvo" */
   toast('Ponto ' + n + ' salvo' + (M.guardaFalhou ? ', mas a memória do celular está cheia: a visita não está sendo guardada' : ''));
   if (nf) guardaFotos(p).then(ok => { if (!ok && !semAntes && !M.salvo) toast('Ponto ' + n + ' salvo, mas as fotos não couberam na memória do celular'); });
@@ -3706,8 +3768,8 @@ function finalizar() {
   sheet('sh', '<div class="top"><button class="ib" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button><h1>Finalizar visita<small>' + esc(M.a.nome) + '</small></h1></div><div class="form larg">' +
     '<div class="mon-res">' + big(hm(e.msDentro), 'dentro da área') + big(hm(e.msTotal), 'tempo total') + big(Math.round(e.distM) + ' m', 'distância') + big(n, n === 1 ? 'ponto' : 'pontos') + '</div>' +
     (extra.length ? '<div class="mon-ext">' + esc(extra.join(' · ')) + '</div>' : '') +
-    amostraFinal() + (n ? '<div class="aviso C">Depois de salvar, a visita aparece no mapa e na Semana.</div>' : '<div class="aviso D">Marque pelo menos um ponto antes de salvar.</div>') +
-    '<button class="btn mon-copia" data-act="copiaTeste">' + ico('nota') + 'Copiar o resultado para conferir com o cronômetro</button></div>' +
+    (M.estadio != null ? '<div class="mon-ext">Estádio da área: ' + ESTADIOS[M.estadio][1] + '</div>' : '') + amostraFinal() + (n ? '<div class="aviso C">Depois de salvar, a visita aparece no mapa e na Semana.</div>' : '<div class="aviso D">Marque pelo menos um ponto antes de salvar.</div>') +
+    (CONFERIR() ? '<button class="btn mon-copia" data-act="copiaTeste">' + ico('nota') + 'Copiar o resultado para conferir com o cronômetro</button>' : '') + '</div>' + /* v0.6.27 · ITEM 468 (M-005): só na conferência do dono (?conferir no endereço) */
     '<div class="rodape"><button class="btn" data-act="fecha">Continuar</button><button class="btn pr ' + (n ? '' : 'des') + '" data-act="salvaVisita">' + ico('check') + 'Salvar visita</button></div>');
 }
 async function copiaTeste() { const t = textoTeste(); try { await navigator.clipboard.writeText(t); toast('Resultado copiado'); } catch (e) { sheetTroca('sh', '<div class="top"><button class="ib" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button><h1>Resultado do teste</h1></div><div class="form larg"><textarea class="inp" style="min-height:260px" readonly>' + esc(t) + '</textarea></div>'); } }
@@ -3727,7 +3789,7 @@ async function salvarVisita() {
     entradas: fim.entradas.map(x => ({ e: new Date(x[0]).toISOString(), s: x[1] ? new Date(x[1]).toISOString() : null })),
     gps: { precMedia: fim.precMedia == null ? null : Math.round(fim.precMedia), aceitas: fim.aceitas, descPrec: fim.descPrec, descSalto: fim.descSalto }, motor: 'c1',
     /* o caminho vai como texto (o Firestore recusa lista dentro de lista); cortes = onde começa cada trecho */
-    pontos: M.pontos, amostragem: Object.assign({ minimo: pontosMin(a, amVisita()) }, amVisita()), caminho: Geo.codifica(cam.map(c => [+c[0].toFixed(6), +c[1].toFixed(6)])), cortes };
+    pontos: M.pontos, estadio: M.estadio, /* v0.6.27 · ITEM 518: o estádio da área fica na visita */ amostragem: Object.assign({ minimo: pontosMin(a, amVisita()) }, amVisita()), caminho: Geo.codifica(cam.map(c => [+c[0].toFixed(6), +c[1].toFixed(6)])), cortes };
   let r;
   try { r = await SAIDA.guardar(M.vid, 'visitas', doc, 'Visita ' + a.nome); } catch (e) { M.salvando = false; if (bt) { bt.classList.remove('des'); bt.lastChild.textContent = 'Salvar visita'; } toast('Não deu para guardar a visita no celular. Ela continua aberta: tente de novo'); return; }
   M.mo.encerrar(fim.fim); M.salvo = true; limpaGuarda(); layers.length = 0; S.stack = [{ t: 'mapa' }]; mostrar(-1);
@@ -3796,19 +3858,24 @@ T.semana = () => {
 };
 function semLista() {
   const L = linhasSemana(), d = S.dsel;
-  const g = (t, arr) => arr.length ? '<div class="gr">' + t + ' · ' + arr.length + '</div>' + arr.map(r => { const v = r.venc, w = r.e.nivel; return '<button class="row" data-act="abrir" data-v="' + esc(r.a.id) + '"><i class="sw ' + (w === 'X' ? '' : w) + '" style="width:12px;height:12px;border-radius:4px;' + (w === 'X' ? 'background:var(--mX)' : '') + '"></i><div class="g"><b>' + esc(r.a.nome) + '</b><small>' + esc(r.a.cultura) + (r.e.visita ? ' · última visita há ' + r.e.dias + ' d' : ' · sem visita') + '</small></div><span style="font-size:12.5px;font-weight:600;color:' + (v < 0 ? 'var(--acr)' : 'var(--atx2)') + '">' + (r.e.visita ? (v < 0 ? 'atrasado ' + (-v) + ' d' : v === 0 ? 'hoje' : 'em ' + v + ' d') : 'agora') + '</span>' + ico('dir', 'sp') + '</button>'; }).join('') : '';
+  const g = (t, arr) => arr.length ? '<div class="gr">' + t + ' · ' + arr.length + '</div>' + arr.map(r => { const v = r.venc, w = r.e.nivel; return '<button class="row" data-act="abrir" data-v="' + esc(r.a.id) + '"><i class="sw ' + (w === 'X' ? '' : w) + '" style="width:12px;height:12px;border-radius:4px;' + (w === 'X' ? 'background:var(--mX)' : '') + '"></i><div class="g"><b>' + esc(r.a.nome) + '</b><small>' + (w !== 'X' && Sev.NOMES[w] ? '<span class="sev-p ' + w + '">' + esc(Sev.NOMES[w]) + '</span> · ' : '') + esc(r.a.cultura) + (r.e.visita ? ' · última visita ' + haDias(r.e.dias) : ' · sem visita') + '</small></div><span style="font-size:12.5px;font-weight:600;color:' + (v < 0 ? 'var(--acr)' : 'var(--atx2)') + '">' + (r.e.visita ? vencTxt(v) : 'agora') + '</span>' /* v0.6.27 · ITEM 465: a cor também em palavra, dias por extenso */ + ico('dir', 'sp') + '</button>'; }).join('') : '';
   if (d >= 0) { const a = L.filter(r => d === 0 ? r.venc <= 0 : r.venc === d); return a.length ? g(d === 0 ? 'Atrasados e de hoje' : 'Vencem neste dia', a) : '<div style="padding:30px;text-align:center;color:var(--atx3)">Nenhuma área vence neste dia.</div>'; }
   return g('Atrasados', L.filter(r => r.venc < 0)) + g('Hoje', L.filter(r => r.venc === 0)) + g('Próximos dias', L.filter(r => r.venc > 0));
 }
 
 /* ---- Anotações ---- */
 const notasOrd = () => D.notas.slice().sort((a, b) => (a.data < b.data ? 1 : -1));
-const notasLista = () => notasOrd().map(n => '<div class="row"><div class="g"><b>' + esc(n.assunto) + '</b><small>' + fmtD(n.data) + ' · ' + esc(n.areaId ? (area(n.areaId) || {}).nome || n.areaId : '') + (n.avisar ? ' · equipe avisada' : '') + '</small></div>' + (n.avisar ? ico('nuvem', 'sp') : '') + '</div>').join('') || '<div style="padding:30px;text-align:center;color:var(--atx3)">Nenhuma anotação ainda.</div>';
+/* v0.6.27 · ITEM 475 (M-012): o envio escrito, no lugar do ícone de nuvem sem explicação */
+const notaEnvio = n => { const naFila = !!n.id && DB.fila.lista().some(x => x.carga && x.carga.col === 'notas' && x.carga.id === n.id); /* revisor F9: nota sem número não casa com nada */ return naFila ? (Mon.modoLocal ? 'esperando o sinal' : 'esperando internet') : (Mon.modoLocal ? 'salva neste celular' : 'enviada'); };
+const notasLista = () => notasOrd().map(n => '<div class="row"><div class="g"><b>' + esc(n.assunto) + '</b><small>' + fmtD(n.data) + ' · ' + esc(n.areaId ? (area(n.areaId) || {}).nome || n.areaId : '') + (n.avisar ? ' · equipe avisada' : '') + ' · ' + notaEnvio(n) + '</small></div></div>').join('') || '<div style="padding:30px;text-align:center;color:var(--atx3)">Nenhuma anotação ainda.</div>';
 T.notas = () => '<div class="tela" data-s="notas">' + topoRaiz('Anotações', 'Ocorrências com assunto e aviso') + '<div class="lista" id="nl">' + notasLista() + '</div><div class="rodape"><button class="btn pr" data-act="novaNota">' + ico('mais') + 'Nova anotação</button></div><div class="sheet cheia" id="sh"></div></div>';
 let NF = { fotos: [], loc: null };
 function formNota() {
-  NF = { fotos: [], loc: D.areas[0] && D.areas[0].id };
+  /* v0.6.27 · ITEM 475: o Local começa onde a pessoa está (GPS de até 1 minuto), senão na última área aberta, senão na primeira */
+  const aqui = posBoa() ? areaNoPonto(POS.c) : null, ult = S.ultArea && area(S.ultArea), nf = NF = { fotos: [], loc: (aqui || ult || D.areas[0] || {}).id, locMexeu: false };
   sheet('sh', '<div class="top"><button class="ib" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button><h1>Nova anotação</h1></div><div class="form larg"><label class="fld"><span>Assunto</span><input class="inp" id="n-ass" placeholder="Ex.: Cigarrinha na borda do TD02" autocomplete="off"></label><div id="n-loc">' + ddHTML('nloc', 'Local', D.areas.map(a => [a.id, a.nome]), NF.loc) + '</div><label class="fld"><span>O que você viu</span><textarea class="inp" id="n-txt" placeholder="Descreva rapidamente"></textarea></label><div class="faixa" id="n-fx"><button class="ft add" data-act="camera">' + ico('cam') + '<span>Foto</span></button></div><div style="display:flex;align-items:center;gap:10px;min-height:44px;border:1px solid var(--abd);border-radius:var(--rs);padding:0 12px;background:var(--ab1)"><span style="flex:1"><b>Avisar a equipe</b><small style="display:block;color:var(--atx3);font-size:12.5px">Quem monitora este local recebe o aviso</small></span><button class="sw2 on" id="n-av" data-act="swl" aria-label="Avisar a equipe"></button></div></div><div class="rodape"><button class="btn" data-act="fecha">Cancelar</button><button class="btn pr" data-act="salvaNota">Salvar anotação</button></div>');
+  /* sem posição recente: pede uma agora e troca o Local se a pessoa ainda não mexeu nele */
+  if (!posBoa()) ondeAgora(a => { if (a && NF === nf && !NF.locMexeu && $('#n-loc') && NF.loc !== a.id) { NF.loc = a.id; ddMarca('nloc', a.id); } }); /* revisor F4: a resposta de uma anotação anterior não troca a nova */
 }
 function salvarNota() {
   const as = $('#n-ass').value.trim(); if (!as) { toast('Escreva o assunto da anotação'); $('#n-ass').focus(); return; }
@@ -3819,7 +3886,7 @@ function salvarNota() {
 /* ===== telas3.js ===== */
 /* Monitoramento · telas3.js — Mais, Sincronização, Novo pivô, Novo talhão (3 passos), Pontos fixos, Pragas. */
 const MAIS = [['tals', 'retang', 'Talhões', 'Cadastro, lugar no mapa e hectares'], ['piv', 'pivo', 'Novo pivô', 'Centro, raio e as áreas de cada um, no lugar real'], ['pfx', 'pino', 'Pontos fixos', 'Pluviômetro e pontos genéricos no mapa'], ['prg', 'praga', 'Pragas', 'Cadastro e limites dos indicadores'], ['faz', 'fazenda', 'Fazenda', 'Contorno da fazenda e estruturas (sede, poço...)'], ['amos', 'amostra', 'Amostragem', 'Pontos por área e distância entre eles'], ['sync', 'sync', 'Sincronização', 'Fila de envio e conexão']];
-T.mais = () => '<div class="tela" data-s="mais">' + topoRaiz('Mais') + '<div class="lista">' + desLinhaMais() /* v0.6.25 · ITEM 438 */ + MAIS.map(m => '<button class="row" data-act="go" data-v="' + m[0] + '" style="min-height:64px">' + ico(m[1]) + '<div class="g"><b>' + m[2] + '</b><small>' + m[3] + '</small></div>' + ico('dir', 'sp') + '</button>').join('') + '</div><p style="text-align:center;color:var(--atx3);font-size:13px;margin:16px 0">Monitoramento · versão ' + VERSAO + '</p></div>';
+T.mais = () => '<div class="tela" data-s="mais">' + topoRaiz('Mais') + '<div class="lista">' + desLinhaMais() /* v0.6.25 · ITEM 438 */ + MAIS.map(m => '<button class="row" data-act="go" data-v="' + m[0] + '" style="min-height:64px">' + ico(m[1]) + '<div class="g"><b>' + m[2] + '</b><small>' + m[3] + '</small></div>' + ico('dir', 'sp') + '</button>').join('') + '<div class="row" style="min-height:64px">' + ico('vibra') + '<div class="g"><b>Vibrar no campo</b><small>Ponto salvo, entrar ou sair da área e GPS perdido</small></div><button class="sw2' + (vibraLigada() ? ' on' : '') + '" data-act="vibraSw" aria-label="Vibrar no campo"></button></div>' /* v0.6.27 · ITEM 467 */ + '</div><p style="text-align:center;color:var(--atx3);font-size:13px;margin:16px 0">Monitoramento · versão ' + VERSAO + '</p></div>';
 
 /* ---- Sincronização ---- */
 /* v0.6.26 · ITEM 458 (R-007 e M-004): a Sincronização numa lista só. A visita da caixa aparece uma vez (a linha dela, com o estado escrito);
@@ -3858,7 +3925,7 @@ function refCaixa() {
 }
 function tentaCaixa(id) { SAIDA.tentar(id).then(r => { toast(r.ok ? (Mon.modoLocal ? 'Visita salva neste celular' : 'Visita enviada') : 'Ainda não foi: ' + (MOTIVO[r.erro] || r.erro)); refCaixa(); }); }
 /* v0.6.26 · revisor E4: a fila só é redesenhada depois de a caixa ser lida (refCaixa), para a mesma visita não piscar duas vezes */
-function refFila() { refSync(); const f = $('#fila'); if (f) { if ($('#caixa') && SAIDA) refCaixa(); else { f.innerHTML = filaHTML(); $('#fila-t').textContent = filaTit() + ' · ' + filaConta(); } const t = $('.tela[data-s=sync] .top h1 small'); if (t) t.textContent = syncSub(); } }
+function refFila() { refSync(); const nl = $('#nl'); if (nl) nl.innerHTML = notasLista(); /* v0.6.27 · ITEM 475: o envio da anotação muda na hora */ const f = $('#fila'); if (f) { if ($('#caixa') && SAIDA) refCaixa(); else { f.innerHTML = filaHTML(); $('#fila-t').textContent = filaTit() + ' · ' + filaConta(); } const t = $('.tela[data-s=sync] .top h1 small'); if (t) t.textContent = syncSub(); } }
 
 /* ---- mapa pequeno de prévia (sem interação) ---- */
 function miniMapa(el, poly, extra) { if (Array.isArray(poly[0]) && Array.isArray(poly[0][0]) && poly.length === 1) poly = poly[0]; const varios = Array.isArray(poly[0]) && Array.isArray(poly[0][0]), tudo = varios ? poly.flat() : poly; const m = Mapa.criar(el, { centro: Geo.centro(tudo), zoom: 16 }); m.map.dragging.disable(); m.map.touchZoom.disable(); m.map.doubleClickZoom.disable(); m.map.scrollWheelZoom.disable(); m.map.boxZoom.disable(); m.map.keyboard.disable(); L.polygon(poly, { color: '#fff', weight: 2.2, fillColor: '#d9b46a', fillOpacity: .5, smoothFactor: .5 }).addTo(m.grupo); if (extra) extra(m); m.map.fitBounds(L.latLngBounds(tudo), { padding: [20, 20], animate: false }); return m; }
@@ -4581,7 +4648,7 @@ function atTabelaHTML() {
   return tot + '<table class="at-t"><thead><tr>' + th('nome', 'Talhão') + th('ult', 'Última') + th('amo', 'Plantas', 'n') + th('sit', 'Situação') + '</tr></thead><tbody>' + l.map(r => {
     const dd = r.data ? Sev.diasDesde(r.data, hojeStr()) : null;
     return '<tr data-act="atAbre" data-v="' + esc(r.a.id) + '"' + (r.data ? ' data-d="' + r.data + '"' : '') + '><td><button class="at-nm" data-act="atAbre" data-v="' + esc(r.a.id) + '"' + (r.data ? ' data-d="' + r.data + '"' : '') + '><b>' + esc(r.a.nome) + '</b><small>' + esc(haCult(r.a)) + '</small></button></td>' +
-      '<td>' + (r.data ? '<b>' + fmtD(r.data) + '</b><small>' + (dd < 0 ? 'data à frente' : dd === 0 ? 'hoje' : dd === 1 ? 'ontem' : 'há ' + dd + ' d') + '</small>' : '<small>sem visita</small>') + '</td><td class="n">' + (r.data ? r.n : '—') + '</td><td><span class="pil ' + r.nivel + '">' + NOMESEV[r.nivel] + '</span></td></tr>';
+      '<td>' + (r.data ? '<b>' + fmtD(r.data) + '</b><small>' + (dd < 0 ? 'data à frente' : dd === 0 ? 'hoje' : dd === 1 ? 'ontem' : 'há ' + diasTxt(dd)) + '</small>' : '<small>sem visita</small>') + '</td><td class="n">' + (r.data ? r.n : '—') + '</td><td><span class="pil ' + r.nivel + '">' + NOMESEV[r.nivel] + '</span></td></tr>';
   }).join('') + '</tbody></table>';
 }
 function atFiltrosHTML() {
@@ -5103,6 +5170,7 @@ function naoAvaliar(pid) {
 const pontoMexido = c => Object.keys(c.v).some(k => c.v[k] != null && c.v[k] !== 0); /* revisor 3: "Não olhei" não é número anotado */
 function nadaEncontrado(forca) {
   const c = M.cur; if (!c) return;
+  if (M.estadio == null) { salvarPonto(); return; } /* v0.6.27 · revisor F2: sem estádio, nada é zerado nem marcado; o aviso é o do Salvar */
   if (!forca && pontoMexido(c)) {
     const f = $('#nada'); if (!f) return;
     f.innerHTML = '<div class="aviso C">Esta planta já tem números anotados. "Nada encontrado" põe tudo em zero e salva o ponto.</div><div class="lin"><button class="btn" data-act="nadaVolta">Voltar</button><button class="btn pr" data-act="nadaOk">' + ico('check') + 'Zerar e salvar</button></div>';
@@ -6099,13 +6167,18 @@ function setDD(id, v) {
   else if (id === 'tpiv') { const pv = pivo(v); if (pv) { TF.pivoId = v; const [r0, r1] = setorLivre(pv); TF.r0 = r0; TF.r1 = r1; TF.mexeu = true; S.mapa.map.fitBounds(L.latLngBounds(Geo.fatia(pv.centro, pv.raioM, 0, 360)), { animate: false, padding: [40, 40] }); desenhoRender(); } }
   else if (id === 'tcult' || id === 'pcult') { const F = id === 'tcult' ? TF : PF, w = $('#' + (id === 'tcult' ? 't-co' : 'pf-co') + '-w'); F.cultOutra = v === OUTRA_CULT; F.cult = F.cultOutra ? '' : v; escondeSuave(w, !F.cultOutra); if (F.cultOutra) setTimeout(() => { const i = w && w.querySelector('input'); if (i) i.focus(); }, 0); if (id === 'pcult') pfCultPivoMudou(); } /* v0.6.13 · ITEM 375; v0.6.24: a cultura do pivô vai para as áreas que ninguém mudou */
   else if (/^pac\d$/.test(id)) pfCultArea(+id.slice(3), v); /* v0.6.24 · ITEM 479: a cultura de cada área do pivô */
-  else if (id === 'prgCult') { PRG.cult = v; prgRefaz(true); } else if (id === 'prgSit') { PRG.sit = v; prgRefaz(true); } else if (id === 'nloc') NF.loc = v; else if (id === 'pgc') { pgLe(); PG.cat = v; pgInds(); }
+  else if (id === 'prgCult') { PRG.cult = v; prgRefaz(true); } else if (id === 'prgSit') { PRG.sit = v; prgRefaz(true); } else if (id === 'nloc') { NF.loc = v; NF.locMexeu = true; } else if (id === 'pgc') { pgLe(); PG.cat = v; pgInds(); }
   else if (/^pgt\d+$/.test(id)) { pgLe(); PG.inds[+id.slice(3)].tipo = v; pgInds(); }
 }
 function abrirEscolher() {
   const g = $('#gsh'), L = linhasSemana(), ab = guardada();
-  g.innerHTML = '<div class="top"><button class="ib" data-act="gfecha" aria-label="Fechar">' + ico('fecha') + '</button><h1>Monitorar<small>Escolha o talhão ou setor</small></h1></div><div class="lista">' + L.map(r => { const v = r.venc, w = r.e.nivel; return '<button class="row" data-act="monit" data-v="' + esc(r.a.id) + '">' + miniForma(r.a, Mapa.HEX[w] || Mapa.HEX.X) + '<div class="g"><b>' + esc(r.a.nome) + '</b><small>' + esc(r.a.cultura) + (ab && ab.areaId === r.a.id ? ' · visita em aberto' : '') + '</small></div><span style="font-size:12.5px;font-weight:600;color:' + (v < 0 ? 'var(--acr)' : 'var(--atx2)') + '">' + (r.e.visita ? (v < 0 ? 'atrasado ' + (-v) + ' d' : v === 0 ? 'hoje' : 'em ' + v + ' d') : 'sem visita') + '</span></button>'; }).join('') + '</div>';
+  g.innerHTML = '<div class="top"><button class="ib" data-act="gfecha" aria-label="Fechar">' + ico('fecha') + '</button><h1>Monitorar<small>Escolha o talhão ou setor</small></h1></div><div id="aqui"></div><div class="lista">' + L.map(r => { const v = r.venc, w = r.e.nivel; return '<button class="row" data-act="monit" data-v="' + esc(r.a.id) + '">' + miniForma(r.a, Mapa.HEX[w] || Mapa.HEX.X) + '<div class="g"><b>' + esc(r.a.nome) + '</b><small>' + esc(r.a.cultura) + (r.a.pivoId && pivo(r.a.pivoId) ? ' · ' + esc(pivo(r.a.pivoId).nome) : '') + (ab && ab.areaId === r.a.id ? ' · visita em aberto' : '') + '</small></div><span style="font-size:12.5px;font-weight:600;color:' + (v < 0 ? 'var(--acr)' : 'var(--atx2)') + '">' + (r.e.visita ? vencTxt(v) : 'sem visita') + '</span></button>'; /* v0.6.27 · ITENS 465 e 469: dias por extenso e o pivô na segunda linha */ }).join('') + '</div>';
   g.classList.add('open'); const f = () => g.classList.remove('open'); f.sheet = 'gsh'; layers.push(f);
+  /* v0.6.27 · ITEM 469 (M-006): no alto, a área onde o GPS está, com "Monitorar agora" */
+  const tok = (abrirEscolher.tok || 0) + 1, t0 = Date.now(); abrirEscolher.tok = tok;
+  /* revisor F4: a resposta que demora mais de 1,5 s não entra (a lista já está sendo tocada e não pode deslizar); a de uma abertura anterior também não */
+  ondeAgora(a => { const el = $('#aqui'); if (!a || !el || !g.classList.contains('open') || abrirEscolher.tok !== tok || Date.now() - t0 > 1500) return; const pv = a.pivoId && pivo(a.pivoId);
+    el.innerHTML = '<div class="aqui">' + miniForma(a, Mapa.HEX[estado(a).nivel] || Mapa.HEX.X) + '<div class="g"><b>Você está no ' + esc(a.nome) + '</b><small>' + esc(a.cultura) + (pv ? ' · ' + esc(pv.nome) : '') + '</small></div><button class="btn pr" data-act="monit" data-v="' + esc(a.id) + '">' + ico('play') + 'Monitorar agora</button></div>'; entra(el.firstChild); });
 }
 let fotoCtx = null;
 /* v0.5.0 · o número do indicador também pode ser digitado (17 folhas não precisam de 17 toques) */
@@ -6178,6 +6251,7 @@ document.addEventListener('click', e => {
   if (a === 'pausa') { pausaMon(); return; }
   if (a === 'travar') { travaMon(true); return; }
   if (a === 'copiaTeste') { copiaTeste(); return; }
+  if (a === 'vibraSw') { const lig = !vibraLigada(); try { localStorage.setItem(VIB_CHAVE, lig ? '1' : '0'); } catch (e) { /* sem como guardar */ } t.classList.toggle('on', lig); if (lig) vibra('ponto'); toast(lig ? 'Vibração ligada' : 'Vibração desligada'); return; } /* v0.6.27 · ITEM 467 */
   /* v0.6.4 · cópia de segurança e bateria */
   if (a === 'copiaFaz') { copiaPelaSync(); return; }
   if (a === 'copiaAbre') { abrirCopia(); return; }
@@ -6190,7 +6264,10 @@ document.addEventListener('click', e => {
   if (a === 'centra') { M.seguir = true; if (M.pos) S.mapa.map.panTo(M.pos, { animate: !REDUZ_MOV() }); return; }
   if (a === 'marcar') { marcar(); return; }
   if (a === 'camera') { fotoCtx = M.cur ? 'ponto' : 'nota'; $('#camin').value = ''; $('#camin').click(); return; }
-  if (a === 'est') { M.cur.estadio = +v; pfBody(); return; }
+  if (a === 'est') { const antes = M.estadio, k = +v; M.estadio = k; M.estAbre = false; pfBody(); guardaMon(true); /* v0.6.27 · ITEM 518: o estádio é da visita (revisor G5: guarda já, mesmo sem ponto) */
+    if (antes != null && antes !== k && M.pontos.length) toast('Estádio da área: ' + ESTADIOS[k][1] + '. Vale também para ' + (M.pontos.length === 1 ? 'o ponto já marcado' : 'os ' + M.pontos.length + ' pontos já marcados')); /* revisor G2 */
+    return; }
+  if (a === 'estTroca') { M.estAbre = true; pfBody(); return; }
   if (a === 'mv') { const x = indDe(t.dataset.i); M.cur.v[x.id] = Math.max(0, Math.min(maxInd(x), (M.cur.v[x.id] || 0) + +t.dataset.d)); pfBody(); return; }
   if (a === 'pres') { const x = indDe(t.dataset.i); M.cur.v[x.id] = +t.dataset.v ? 1 : 0; t.parentNode.querySelectorAll('button').forEach(b => { const on = b === t; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); return; }
   if (a === 'salvarPt') { if (Date.now() - (M.tAbriu || 0) < 320) return; salvarPonto(); return; } /* v0.6.15 · Grok (teste da v0.6.14, passo 13): toque duplo em Marcar ponto salvava um ponto vazio */

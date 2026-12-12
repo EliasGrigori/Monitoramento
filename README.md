@@ -1,9 +1,10 @@
-# Monitoramento · v0.6.26
+# Monitoramento · v0.6.27
 
 Monitoramento de pragas no campo pelo celular, com GPS. App de arquivo único (PWA), com Leaflet 1.9.4 (licença BSD-2, em `LICENSE-leaflet.txt`) e polygon-clipping 0.15.7 (licença MIT, em `LICENSE-polygon-clipping.txt`) embutidos.
 
 - Abre no modo de demonstração, com dados inventados (Fazenda Demonstração).
 - Imagens de satélite: Esri World Imagery (atribuição no mapa).
+- Novidades da v0.6.27: os dias escritos por extenso e a palavra da situação junto da cor; vibração no campo (com chave em Mais); "Você está no ... · Monitorar agora"; o primeiro ponto pede o estádio; a anotação começa onde você está e diz se foi enviada; o estádio é da área, um por visita.
 - Novidades da v0.6.26: Sincronização numa lista só, com o estado de cada visita escrito; na visita, "Dentro", "Na borda" e "Fora" com a mesma regra de Marcar ponto; aviso dos buracos ao importar um contorno; o GeoJSON exportado leva "name".
 - Novidades da v0.6.25: o desenho que ainda não foi salvo fica guardado no celular e volta com "Continuar o desenho"; a lista de Talhões mostra os hectares cultivados.
 - Novidades da v0.6.24: no Novo pivô, cada área já ganha o cadastro do talhão (código, cultura, variedade e hectares do documento).
