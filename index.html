@@ -725,8 +725,9 @@ svg{display:block}
 .sh-h h2{font:600 18px/1.2 var(--fd);margin:0}.sh-h small{color:var(--atx3);font-size:12.5px;display:block;margin-top:2px}
 .sh-b{padding:4px 14px 12px;overflow:auto;display:flex;flex-direction:column;gap:12px;min-height:0}
 .sh-f{padding:8px 14px 12px;border-top:1px solid var(--abd);flex:none}
-.pil{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:12px;font:600 12.5px/1 var(--f);color:#fff}
-.pil.E{background:#23764a}.pil.C{background:var(--mC);color:#2a1f00}.pil.D{background:#b23a2f}.pil.X{background:var(--mX);color:#222}.pil.S{background:var(--mS);color:#222}.pil.V{background:var(--mX);color:#222}.pil.F{background:#5f6368;color:#fff}
+/* v0.6.29 · ITEM 526 (comentário do dono, 12/12): a situação no padrão do Cwork, bolinha colorida e a palavra, sem a pílula pintada */
+.pil{display:inline-flex;align-items:center;gap:7px;height:24px;padding:0;font:600 14px/1 var(--f);color:var(--atx);background:none}.pil::before{content:'';flex:none;width:10px;height:10px;border-radius:50%;background:var(--pc,#999)}
+.pil.E{--pc:#23764a}.pil.C{--pc:var(--mC)}.pil.D{--pc:#b23a2f}.pil.X{--pc:var(--mX)}.pil.S{--pc:var(--mS)}.pil.V{--pc:var(--mX)}.pil.F{--pc:#5f6368}
 .sw{width:10px;height:10px;border-radius:3px;display:inline-block}.sw.E{background:var(--mE)}.sw.C{background:var(--mC)}.sw.D{background:var(--mD)}.sw.S{background:var(--mS)}.sw.V{background:var(--mX)}.sw.F{background:#5f6368}
 .reg{display:flex;flex-direction:column;gap:5px}
 .reg .l{display:flex;justify-content:space-between;gap:8px;font-size:14px}.reg .l b{font-variant-numeric:tabular-nums}
@@ -790,6 +791,7 @@ textarea.inp{height:90px;padding:10px 12px;resize:none}
 .sem .esc div{text-align:center;font-size:12.5px;color:var(--atx3);line-height:1.2}.sem .esc div b{display:block;font-size:15px;color:var(--atx);font-variant-numeric:tabular-nums}
 .sem .esc div.hoje b{color:var(--aaTx)}.sem .esc div.hoje{color:var(--aaTx);font-weight:700}
 /* a chave tem 46x28 de desenho e 62x44 de toque (borda transparente) */
+.sw2:disabled{opacity:.5;cursor:default} /* revisor I2: travado aparece travado */
 .sw2{width:46px;height:28px;box-sizing:content-box;border:8px solid transparent;background-clip:padding-box;padding:0;border-radius:22px;background-color:var(--abd);position:relative;transition:background-color .15s;flex:none;margin:-8px}
 .sw2::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:11px;background:#fff;transition:transform .15s var(--eo);box-shadow:0 1px 3px rgba(0,0,0,.3)}
 .sw2.on{background-color:var(--aa)}.sw2.on::after{transform:translateX(18px)}
@@ -826,6 +828,8 @@ textarea.inp{height:90px;padding:10px 12px;resize:none}
  .est button{height:84px}
  .form.larg{max-width:560px;margin:0 auto;width:100%}
  .tela.sheetlado .mapa{margin-right:0}
+ /* v0.6.29 · ITEM 478: no PC, as listas com no máximo 720 px (antes esticavam pela tela toda) */
+ .tela[data-s=semana] .lista,.tela[data-s=semana] .sem,.tela[data-s=notas] .lista,.tela[data-s=mais] .lista,.tela[data-s=prg] .lista,.tela[data-s=prg] .prg-fl{max-width:720px;width:100%;margin-left:auto;margin-right:auto}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}} /* M60-06: a bolinha do interruptor é ::after */
 
@@ -1132,7 +1136,7 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 
 /* ===== versao.js ===== */
 /* Monitoramento · versão do módulo (o montar.py lê esta linha e carimba o cache do sw.js). */
-const VERSAO = '0.6.28';
+const VERSAO = '0.6.29';
 
 /* ===== icones.js ===== */
 /* Monitoramento · icones.js — ícones do módulo (traço de 24 px, cor herdada) e atalhos. Os 4 estádios têm ícone próprio. Prefixo: ico/P. */
@@ -3168,7 +3172,7 @@ let toastT; function toast(t) { const e = $('#toast'); clearTimeout(toastT);
   if (e.classList.contains('on')) { const antes = e.style.top; e.textContent = t; toastTopo(e); if (e.style.top !== antes) { const novo = e.style.top; e.style.top = antes; e.classList.remove('on'); setTimeout(() => { e.style.top = novo; e.classList.add('on'); }, 250); } }
   else { e.textContent = t; toastTopo(e); e.classList.add('on'); }
   toastT = setTimeout(() => e.classList.remove('on'), t.length > 60 ? 5000 : 2400); }
-const syncIc = () => { const n = DB ? DB.fila.lista().length : 0, on = DB ? DB.online.get() : true; return '<button class="ib" data-act="go" data-v="sync" aria-label="Sincronização" id="syncb">' + ico(on ? 'sync' : 'offline') + (n ? '<span class="badge ' + (on ? '' : 'off') + '">' + n + '</span>' : '') + '</button>'; };
+const syncIc = () => { const n = DB ? DB.fila.lista().length : 0, on = DB ? DB.online.get() : true; return '<button class="ib" data-act="go" data-v="sync" aria-label="Sincronização" title="Sincronização: o que falta enviar" id="syncb">' + ico(on ? 'sync' : 'offline') + (n ? '<span class="badge ' + (on ? '' : 'off') + '">' + n + '</span>' : '') + '</button>'; };
 const temaIc = () => '<button class="ib" data-act="tema" aria-label="Tema">' + ico(S.tema === 'claro' ? 'lua' : 'sol') + '</button>';
 const topo = (tit, sub, dir) => '<div class="top"><button class="ib" data-act="back" aria-label="Voltar">' + ico('voltar') + '</button><h1>' + esc(tit) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</h1>' + (dir || '') + syncIc() + '</div>';
 const topoRaiz = (tit, sub, extra) => '<div class="top" style="padding-left:12px"><h1>' + esc(tit) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</h1>' + (extra || '') + temaIc() + syncIc() + '</div>';
@@ -3206,8 +3210,8 @@ function euVai() {
 }
 const NAV = [['mapa', 'mapa', 'Mapa'], ['semana', 'semana', 'Semana'], ['mon', null, 'Monitorar'], ['notas', 'nota', 'Notas'], ['mais', 'menu', 'Mais']];
 const navHTML = () => NAV.map(n => n[0] === 'mon' ? '<button class="mon" data-act="mon"><i>' + ico('play') + '</i><span>Monitorar</span></button>' : '<button data-act="root" data-v="' + n[0] + '" data-n="' + n[0] + '">' + ico(n[1]) + n[2] + '</button>').join('');
-const railHTML = () => '<div class="logo">Monitoramento<small>' + esc((D.cfg && D.cfg.fazenda) || 'Demonstração') + '</small></div>' + NAV.map(n => '<button class="it" data-act="' + (n[0] === 'mon' ? 'mon' : 'root') + '" data-v="' + n[0] + '" data-n="' + n[0] + '">' + ico(n[1] || 'play') + n[2] + '</button>').join('');
-const setNav = () => { const r = S.stack[0] && S.stack[0].t; $$('[data-n]').forEach(b => b.classList.toggle('on', b.dataset.n === r)); };
+const railHTML = () => '<div class="logo">Monitoramento<small>' + esc((D.cfg && D.cfg.fazenda) || 'Demonstração') + '</small></div>' + NAV.map(n => '<button class="it" data-act="' + (n[0] === 'mon' ? 'mon' : 'root') + '" data-v="' + n[0] + '" data-n="' + n[0] + '">' + ico(n[1] || 'play') + n[2] + '</button>' + (n[0] === 'semana' ? '<button class="it" data-act="go" data-v="ativ" data-n="ativ">' + ico('lista') + 'Atividades</button>' : '')).join(''); /* v0.6.29 · ITEM 478 (M-015): no PC, Atividades com o nome na barra lateral */
+const setNav = () => { const tp = S.stack[S.stack.length - 1], r = tp && tp.t === 'ativ' ? 'ativ' : S.stack[0] && S.stack[0].t; /* v0.6.29 · ITEM 478: Atividades acesa na barra do PC */ $$('[data-n]').forEach(b => b.classList.toggle('on', b.dataset.n === r)); };
 const view = () => $('#view');
 function matarTela(old) {
   if (!old) return; if (old._fim) { try { old._fim(); } catch (e) {} }
@@ -3294,7 +3298,7 @@ function filtroGeral() {
   const L = i ? Sev.limitesDe(i.ind, 'padrao') : null, li = (c, t) => '<div style="display:flex;gap:8px;align-items:center"><i class="sw ' + c + '"></i>' + t + '</div>';
   const legAntes = $('#f-leg').innerHTML;
   $('#f-leg').innerHTML = (L ? li('E', 'Equilíbrio: abaixo de ' + fmtV(L.c, i.ind)) + li('C', 'Controle: de ' + fmtV(L.c, i.ind) + ' a menos de ' + fmtV(L.d, i.ind)) + li('D', 'Dano: ' + fmtV(L.d, i.ind) + ' ou mais') : li('E', 'Equilíbrio') + li('C', 'Controle') + li('D', 'Dano')) +
-    '<div style="display:flex;gap:8px;align-items:center"><i class="sw S"></i>Monitorado, sem situação</div><div style="display:flex;gap:8px;align-items:center"><i class="sw" style="background:var(--mX)"></i>' + (limDias() ? 'Sem visita, ou visita com mais de ' + limDias() + (limDias() === 1 ? ' dia' : ' dias') : 'Sem visita') + '</div>' + (S.enc ? '<div style="display:flex;gap:8px;align-items:center"><i class="sw F"></i>Encerrado</div>' : '') + '<div style="display:flex;align-items:center;gap:10px;margin-top:4px"><span style="flex:1;font-size:15px">A cor vale por</span><div class="step" style="width:164px"><button data-act="ldias" data-d="-1" aria-label="Menos dias">−</button><b id="f-ld" style="font-size:15px">' + (limDias() ? limDias() + ' dias' : 'Sempre') + '</b><button data-act="ldias" data-d="1" aria-label="Mais dias">+</button></div></div><div style="color:var(--atx3);font-size:12.5px">' + (L ? 'Cada área mostra o resultado da última visita (' + (Sev.tipoDe(i.ind) === 'media' ? 'média das plantas' : Sev.tipoDe(i.ind) === 'presenca' ? '% das plantas' : 'porcentagem') + ').' : 'Cada área mostra o pior resultado entre as pragas, na última visita.') + '</div>';
+    '<div style="display:flex;gap:8px;align-items:center"><i class="sw S"></i>Monitorado, sem situação</div><div style="display:flex;gap:8px;align-items:center"><i class="sw" style="background:var(--mX)"></i>' + (limDias() ? 'Sem visita, ou visita com mais de ' + limDias() + (limDias() === 1 ? ' dia' : ' dias') : 'Sem visita') + '</div>' + (S.enc ? '<div style="display:flex;gap:8px;align-items:center"><i class="sw F"></i>Encerrado</div>' : '') + '<div style="display:flex;align-items:center;gap:10px;margin-top:4px"><span style="flex:1;font-size:15px">A cor do mapa dura</span><div class="step" style="width:164px"><button data-act="ldias" data-d="-1" aria-label="Menos dias">−</button><b id="f-ld" style="font-size:15px">' + (limDias() ? limDias() + ' dias' : 'Sempre') /* v0.6.29 · ITEM 477: "A cor do mapa dura: Sempre" (o "Sempre" vem da Cropwise e fica) */ + '</b><button data-act="ldias" data-d="1" aria-label="Mais dias">+</button></div></div><div style="color:var(--atx3);font-size:12.5px">' + (L ? 'Cada área mostra o resultado da última visita (' + (Sev.tipoDe(i.ind) === 'media' ? 'média das plantas' : Sev.tipoDe(i.ind) === 'presenca' ? '% das plantas' : 'porcentagem') + ').' : 'Cada área mostra o pior resultado entre as pragas, na última visita.') + '</div>';
   /* v0.6.5 · M60-07: só as linhas de cor que mudaram entram suave (revisor J: o botão tocado não pisca) */
   if (legAntes) { const d = document.createElement('div'); d.innerHTML = legAntes; const velhas = [...d.children].map(x => x.outerHTML); [...$('#f-leg').children].forEach((x, k) => { if (velhas[k] !== x.outerHTML && !x.querySelector('[data-act=ldias]')) entra(x); }); }
 }
@@ -3735,6 +3739,8 @@ function estHTML() {
   if (k == null || M.estAbre) return '<div class="fld' + (k == null ? ' est-falta' : '') + '" id="pf-est"><span>Estádio da área<small class="est-sub">' + (k == null ? 'Toque em um. ' : '') + 'Vale para todos os pontos desta visita.</small></span><div class="est">' + ESTADIOS.map((e, i) => '<button class="' + (k === i ? 'on' : '') + '" data-act="est" data-v="' + i + '">' + ico(e[0]) + e[1] + '</button>').join('') + '</div></div>';
   return '<div class="fld" id="pf-est"><span>Estádio da área<small class="est-sub">Vale para todos os pontos desta visita.</small></span><div class="est-l"><b>' + ico(ESTADIOS[k][0]) + ESTADIOS[k][1] + '</b><button class="btn sm" data-act="estTroca">Trocar</button></div></div>';
 }
+/* v0.6.29 · ITEM 477: o prazo de verdade de cada talhão (o padrão é 7 dias; o talhão pode ter outro) */
+const semanaSub = () => { const ps = [...new Set(D.areas.map(a => +a.prazoDias || Sev.PRAZO_PADRAO_DIAS))]; return ps.length === 1 ? 'Cada área é visitada a cada ' + ps[0] + ' dias' : 'Cada área no seu prazo (' + ps.sort((x, y) => x - y).join(', ') + ' dias)'; }; /* revisor I1: o prazo de verdade; "área" porque a lista tem talhões e áreas de pivô */
 /* v0.6.28 · ITEM 466 (M-002): com pragas do dia marcadas para a cultura, só elas vêm abertas; as outras ficam em "Mais pragas (N)",
    com "Não olhei as outras". Fechadas, as outras contam como nada encontrado (como antes), e o texto diz isso. Sem marca: como antes. */
 const pragasPonto = () => { const gs = pragasDe(M.a).filter(g => (g.indicadores || []).length), dia = gs.filter(g => ehDoDia(g, M.a && M.a.cultura)); return dia.length ? { dia, outras: gs.filter(g => dia.indexOf(g) < 0) } : { dia: gs, outras: [] }; };
@@ -3875,7 +3881,7 @@ const NS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const linhasSemana = () => D.areas.map(a => { const e = estado(a); return { a, e, venc: e.visita ? e.venc : -99 }; }).sort((x, y) => x.venc - y.venc);
 T.semana = () => {
   const L = linhasSemana(), dias = Array.from({ length: 7 }, (_, i) => addDias(hojeStr(), i)), cont = dias.map((_, i) => L.filter(r => i === 0 ? r.venc <= 0 : r.venc === i).length), mx = Math.max(1, ...cont);
-  return '<div class="tela" data-s="semana">' + topoRaiz('Semana', 'Pelo vencimento, a cada 7 dias') + '<div class="sem"><div class="cols">' + cont.map((c, i) => '<button class="' + (S.dsel === i ? 'on' : '') + '" data-act="dia" data-v="' + i + '" aria-label="' + c + (c === 1 ? ' área' : ' áreas') + '"><span>' + c + '</span><i style="height:' + Math.max(4, c / mx * 46) + 'px"></i></button>').join('') + '</div><div class="esc">' + dias.map((d, i) => '<div class="' + (i === 0 ? 'hoje' : '') + '">' + (i === 0 ? 'hoje' : NS[new Date(d + 'T12:00:00Z').getUTCDay()]) + '<b>' + d.slice(8) + '</b></div>').join('') + '</div></div><div class="lista" id="sl">' + semLista() + '</div></div>';
+  return '<div class="tela" data-s="semana">' + topoRaiz('Semana', semanaSub()) /* v0.6.29 · ITEM 477 */ + '<div class="sem"><div class="cols">' + cont.map((c, i) => '<button class="' + (S.dsel === i ? 'on' : '') + '" data-act="dia" data-v="' + i + '" aria-label="' + c + (c === 1 ? ' área' : ' áreas') + '"><span>' + c + '</span><i style="height:' + Math.max(4, c / mx * 46) + 'px"></i></button>').join('') + '</div><div class="esc">' + dias.map((d, i) => '<div class="' + (i === 0 ? 'hoje' : '') + '">' + (i === 0 ? 'hoje' : NS[new Date(d + 'T12:00:00Z').getUTCDay()]) + '<b>' + d.slice(8) + '</b></div>').join('') + '</div></div><div class="lista" id="sl">' + semLista() + '</div></div>';
 };
 function semLista() {
   const L = linhasSemana(), d = S.dsel;
@@ -3894,13 +3900,13 @@ let NF = { fotos: [], loc: null };
 function formNota() {
   /* v0.6.27 · ITEM 475: o Local começa onde a pessoa está (GPS de até 1 minuto), senão na última área aberta, senão na primeira */
   const aqui = posBoa() ? areaNoPonto(POS.c) : null, ult = S.ultArea && area(S.ultArea), nf = NF = { fotos: [], loc: (aqui || ult || D.areas[0] || {}).id, locMexeu: false };
-  sheet('sh', '<div class="top"><button class="ib" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button><h1>Nova anotação</h1></div><div class="form larg"><label class="fld"><span>Assunto</span><input class="inp" id="n-ass" placeholder="Ex.: Cigarrinha na borda do TD02" autocomplete="off"></label><div id="n-loc">' + ddHTML('nloc', 'Local', D.areas.map(a => [a.id, a.nome]), NF.loc) + '</div><label class="fld"><span>O que você viu</span><textarea class="inp" id="n-txt" placeholder="Descreva rapidamente"></textarea></label><div class="faixa" id="n-fx"><button class="ft add" data-act="camera">' + ico('cam') + '<span>Foto</span></button></div><div style="display:flex;align-items:center;gap:10px;min-height:44px;border:1px solid var(--abd);border-radius:var(--rs);padding:0 12px;background:var(--ab1)"><span style="flex:1"><b>Avisar a equipe</b><small style="display:block;color:var(--atx3);font-size:12.5px">Quem monitora este local recebe o aviso</small></span><button class="sw2 on" id="n-av" data-act="swl" aria-label="Avisar a equipe"></button></div></div><div class="rodape"><button class="btn" data-act="fecha">Cancelar</button><button class="btn pr" data-act="salvaNota">Salvar anotação</button></div>');
+  sheet('sh', '<div class="top"><button class="ib" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button><h1>Nova anotação</h1></div><div class="form larg"><label class="fld"><span>Assunto</span><input class="inp" id="n-ass" placeholder="Ex.: Cigarrinha na borda do TD02" autocomplete="off"></label><div id="n-loc">' + ddHTML('nloc', 'Local', D.areas.map(a => [a.id, a.nome]), NF.loc) + '</div><label class="fld"><span>O que você viu</span><textarea class="inp" id="n-txt" placeholder="Descreva rapidamente"></textarea></label><div class="faixa" id="n-fx"><button class="ft add" data-act="camera">' + ico('cam') + '<span>Foto</span></button></div><div style="display:flex;align-items:center;gap:10px;min-height:44px;border:1px solid var(--abd);border-radius:var(--rs);padding:0 12px;background:var(--ab1)"><span style="flex:1"><b>Avisar a equipe</b><small id="n-av-d" style="display:block;color:var(--atx3);font-size:12.5px">' + (Mon.modoLocal ? 'Só quando a nuvem estiver ligada. Aqui, nesta demonstração, ninguém recebe.' : 'Quem monitora este local recebe o aviso') + '</small></span><button class="sw2' + (Mon.modoLocal ? '' : ' on') + '" id="n-av" data-act="swl" aria-label="Avisar a equipe" aria-describedby="n-av-d" aria-pressed="' + !Mon.modoLocal + '"' + (Mon.modoLocal ? ' disabled' : '') + '></button>' /* revisor I2 */ /* v0.6.29 · ITEM 474 (M-011): sem nuvem, o aviso vem desligado e diz por quê */ + '</div></div><div class="rodape"><button class="btn" data-act="fecha">Cancelar</button><button class="btn pr" data-act="salvaNota">Salvar anotação</button></div>');
   /* sem posição recente: pede uma agora e troca o Local se a pessoa ainda não mexeu nele */
   if (!posBoa()) ondeAgora(a => { if (a && NF === nf && !NF.locMexeu && $('#n-loc') && NF.loc !== a.id) { NF.loc = a.id; ddMarca('nloc', a.id); } }); /* revisor F4: a resposta de uma anotação anterior não troca a nova */
 }
 function salvarNota() {
   const as = $('#n-ass').value.trim(); if (!as) { toast('Escreva o assunto da anotação'); $('#n-ass').focus(); return; }
-  const doc = { assunto: as, areaId: NF.loc, data: hojeStr(), avisar: $('#n-av').classList.contains('on'), texto: $('#n-txt').value.trim(), fotos: NF.fotos, autor: usuario() };
+  const doc = { assunto: as, areaId: NF.loc, data: hojeStr(), avisar: !Mon.modoLocal && $('#n-av').classList.contains('on'), /* revisor I3: sem nuvem, nunca avisa */ texto: $('#n-txt').value.trim(), fotos: NF.fotos, autor: usuario() };
   DB.col('notas').add(doc, 'Anotação: ' + as); voltar(); toast('Anotação salva');
 }
 
@@ -4111,7 +4117,7 @@ function tPasso() {
   euDesliga(); if (S.mapa) { try { S.mapa.destroy(); } catch (e) {} S.mapa = null; } if (TF.mini) { try { TF.mini.remove(); } catch (e) {} TF.mini = null; }
   if (p === 0 && ehEst()) c.innerHTML = fazDadosHTML();
   else if (p === 0) { TF.cultOutra = false; c.innerHTML = '<div class="form larg"><label class="fld"><span>Código do talhão</span><input class="inp" id="t-n" value="' + esc(TF.nome) + '" placeholder="Ex.: TD1323456" autocomplete="off" style="text-transform:uppercase"></label><div id="t-av"></div>' + ddHTML('tcult', 'Cultura', culturasItens(TF.cult), TF.cult) + cultOutraHTML('t-co', false) +
-    '<label class="fld"><span>Variedade (opcional)</span><input class="inp" id="t-v" value="' + esc(TF.variedade) + '"></label><label class="fld"><span>Hectares do documento</span><input class="inp" id="t-h" inputmode="decimal" value="' + esc(TF.ha) + '" placeholder="Ex.: 4,5"></label>' +
+    '<label class="fld"><span>Variedade (opcional)</span><input class="inp" id="t-v" value="' + esc(TF.variedade) + '"></label><label class="fld"><span>Hectares do documento<small class="est-sub">O número do contrato ou do mapa oficial. Em branco, vale o do desenho.</small></span><input class="inp" id="t-h" inputmode="decimal" value="' + esc(TF.ha) + '" placeholder="Ex.: 4,5"></label>' +
     '<div class="fld"><span>Pontos de coleta por hectare (opcional)</span><div class="lin"><label class="fld" style="flex:1"><span>Solo</span><input class="inp" id="t-ps" inputmode="numeric" value="' + esc(TF.ps) + '"></label><label class="fld" style="flex:1"><span>Folha</span><input class="inp" id="t-pf" inputmode="numeric" value="' + esc(TF.pf) + '"></label><label class="fld" style="flex:1"><span>Fruto</span><input class="inp" id="t-pr" inputmode="numeric" value="' + esc(TF.pr) + '"></label></div></div></div>'; }
   else if (p === 1) {
     c.innerHTML = '<div class="mapa" id="dm" style="touch-action:none"><div class="mapael" id="dmm"></div><div class="mira" id="mira"><i></i></div><div class="loupe" id="lp"></div><div class="sobre" style="left:8px;top:8px;width:190px" id="mdd">' + ddHTML('modo', '', soPonto() ? [['cantos', 'Marcar o ponto']] : [['cantos', 'Marcar cantos'], ['andar', 'Caminhar a borda']].concat(ehEst() ? [] : [['setor', 'Setor de pivô']]).concat((TF.alvo === 'talhao' ? [['curva', 'Lado em curva']] : []).concat([['arquivo', 'Importar arquivo'], ['mover', 'Mover a área'], ['girar', 'Girar a área']])), TF.modo) + '</div>' +
@@ -4872,7 +4878,9 @@ function pgValida() {
     if (!x.nome.trim()) falta.push(q + 'falta o nome'); else if (nomes.indexOf(nomes[k]) !== k) falta.push(q + 'nome repetido');
     if (Sev.naoPinta({ categoria: PG.cat }) || (vazio(x.c) && vazio(x.d))) { /* sem limite */ } else if (!(c > 0)) falta.push(q + 'Controle precisa ser maior que 0'); else if (!(d > c)) falta.push(q + 'Dano precisa ser maior que Controle'); else if (t !== 'media' && d > 100) falta.push(q + 'Dano não pode passar de 100 %');
     if (t === 'porcentagem' && !(Number.isInteger(b) && b >= 1) && !(x.ap && vazio(x.base))) falta.push(q + 'avaliados por planta é um número inteiro, como 6'); });
-  $('#pg-mot').innerHTML = v && !ex && falta.length ? '<div class="aviso C">' + falta.map(esc).join('<br>') + '</div>' : '';
+  /* v0.6.29 · ITEM 477: o Salvar apagado sempre diz o que falta (o nome e o indicador também) */
+  const motivos = (v ? [] : ['Falta o nome da praga']).concat(PG.inds.length ? [] : ['Falta pelo menos um indicador (o que se conta na planta)']).concat(falta); /* revisor I5: com nome repetido, os problemas dos indicadores também aparecem */
+  $('#pg-mot').innerHTML = motivos.length ? '<div class="aviso C">' + motivos.map(esc).join('<br>') + '</div>' : '';
   $('#pg-sv').classList.toggle('des', !v || !!ex || !PG.inds.length || falta.length > 0);
 }
 function pgInds() { const lim = $('#pg-lim'), np = Sev.naoPinta({ categoria: PG.cat }), trocou = PG._np != null && PG._np !== np; PG._np = np; if (lim) { if (trocou) escondeSuave(lim, np); else lim.hidden = np; } /* v0.6.5 · M60-07: a troca para Inimigo natural não é seca */ $('#pg-is').innerHTML = (Sev.naoPinta({ categoria: PG.cat }) ? '<div class="aviso">Inimigo natural é contado na visita, mas não pinta o mapa nem entra no nível da área. Por isso não tem Controle nem Dano.</div>' : '') + PG.inds.map((x, k) => indForm(k, x)).join(''); $$('#pg-is input').forEach(f => { f.oninput = pgValida; }); if (trocou) entra($('#pg-is')); pgValida(); }
@@ -4925,7 +4933,7 @@ function abrirPraga(id) {
   sheetTroca('sh', '<div class="top"><button class="ib" data-act="fecha" aria-label="Voltar">' + ico('voltar') + '</button><h1>' + esc(p.nome) + '<small><i>' + esc(p.cientifico || '') + '</i></small></h1></div><div class="form larg">' + ft +
     '<div class="kv"><span>Categoria</span><b>' + esc(p.categoria || '') + '</b><span>Culturas</span><b>' + esc(culturasTxt(p).replace(/^t/, 'T')) + '</b></div>' +
     ((p.indicadores || []).length ? '<div class="fld dia-f"><span>Praga do dia<small class="est-sub">Toque nas culturas em que ela abre aberta no Ponto. As outras pragas ficam em "Mais pragas".</small></span><div class="dia-c">' + diaCults(p).map(c => { const on = ehDoDia(p, c); return '<button class="btn sm' + (on ? ' on' : '') + '" data-act="prgDia" data-v="' + esc(p.id) + '" data-c="' + esc(c) + '" aria-pressed="' + on + '">' + (on ? ico('check') : '') + esc(c) + '</button>'; }).join('') + '</div></div>' : '') + /* v0.6.28 · ITEM 466 */
-    prgAvisos(p) + (p.indicadores || []).map(i => { const L = Sev.limitesDe(i, 'padrao'); return '<div class="rv-p"><b>' + esc(i.nome) + '</b><small>' + esc(descInd(i)) + ' · ' + esc(limTxt(i)) + '</small>' + (L ? regua(L.c, i, 'Régua de limites', { metodologia: 'padrao' }) : '') + '</div>'; }).join('') +
+    prgAvisos(p) + (p.indicadores || []).map(i => { const L = Sev.limitesDe(i, 'padrao'); return '<div class="rv-p"><b>' + esc(i.nome) + '</b><small>' + esc(descInd(i)) + ' · ' + esc(limTxt(i)) + '</small>' + (L ? regua(L.c, i, 'Onde a cor muda' /* v0.6.29 · ITEM 477 */, { metodologia: 'padrao' }) : '') + '</div>'; }).join('') +
     (p.obs ? '<div class="prg-obs"><b>Observação</b><p>' + esc(p.obs) + '</p></div>' : '') + fonte + prgHistResumo(p) + '</div>' +
     '<div class="rodape"><button class="btn" data-act="prgFoto" data-v="' + esc(p.id) + '">' + ico('cam') + (p.foto ? 'Trocar foto' : 'Pôr foto') + '</button><button class="btn pr" data-act="prgEd" data-v="' + esc(p.id) + '">' + ico('lapis') + 'Editar</button></div>');
 }
@@ -6242,7 +6250,7 @@ document.addEventListener('click', e => {
   if (a === 'euVai') { euVai(); return; }
   if (a === 'cantoEu') { cantoEu(); return; }
   if (a === 'sw') { const id = t.dataset.id; if (id === 'atr') { S.atr = !S.atr; t.classList.toggle('on', S.atr); refGeral(); } else if (id === 'enc') { S.enc = !S.enc; t.classList.toggle('on', S.enc); refGeral(); } else if (id === 'fz') { S.fz = !S.fz; t.classList.toggle('on', S.fz); refGeral(); } else { S.o[id] = S.o[id] ? 0 : 1; if (id === 'cam') S.camManual = true; t.classList.toggle('on', !!S.o[id]); desenhaArea(); } return; }
-  if (a === 'swl') { t.classList.toggle('on'); return; }
+  if (a === 'swl') { t.classList.toggle('on'); if (t.hasAttribute('aria-pressed')) t.setAttribute('aria-pressed', t.classList.contains('on')); return; }
   if (a === 'abrir') { $('#gsh').classList.remove('open'); layers.length = 0; S.stack.push({ t: 'area', p: { id: v } }); mostrar(1); return; }
   if (a === 'monit') { seLivre(() => monitAcao(v)); return; }
   if (a === 'retoma') { seLivre(retomaAcao); return; }
